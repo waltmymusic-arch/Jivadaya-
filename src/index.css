@@ -1,0 +1,1827 @@
+@import url('https://fonts.cdnfonts.com/css/avenir');
+@import url('https://fonts.cdnfonts.com/css/alta');
+@import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Antonio:wght@400;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Della+Respira&family=Great+Vibes&family=Cinzel:wght@400;500;600;700;800;900&family=Alex+Brush&family=Caveat:wght@400;600;700&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sacramento&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  /* Reference Palette & Fonts from gopalkrishnagoswami.com */
+  --font-heading: 'Antonio', -apple-system, BlinkMacSystemFont, Impact, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Avenir', 'Avenir LT Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-cursive: 'Great Vibes', cursive;
+
+  --bg-primary: #faf6f0;       /* Base Sacred Cream */
+  --bg-secondary: #f0eae1;     /* Elevated Card Cream */
+  --bg-card: #f0eae1;          /* Card Background */
+  --bg-field: #f3e9dc;         /* Field & Input Cream */
+  --bg-light: #faf6f0;
+  --bg-dark: #f0eae1;
+  --text-main: #2c1a12;        /* Sacred Dark Mahogany */
+  --text-dark: #2c1a12;
+  --text-muted: #8c7364;       /* Warm Sandalwood Muted text */
+  --border-cream: #e7ddd4;     /* Sandalwood Border */
+  --saffron-primary: #ff7b00;  /* Pure Sacred Saffron */
+  --accent-primary: #ff7b00;
+  --gold-primary: #d4af37;     /* Divine Temple Gold */
+  --accent-gold: #d4af37;
+}
+
+/* Custom Jivadaya Brown & Orange Blend Background (#2E1F14 Brown & #E17726 Orange) */
+.bg-jivadaya-blend {
+  background-color: #2E1F14;
+  background-image: 
+    radial-gradient(ellipse 80% 50% at 85% -10%, rgba(225, 119, 38, 0.45) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 60% at 15% 110%, rgba(225, 119, 38, 0.38) 0%, transparent 65%),
+    radial-gradient(circle at 50% 50%, rgba(225, 119, 38, 0.15) 0%, transparent 70%),
+    linear-gradient(135deg, #2E1F14 0%, #3a2316 40%, #542d17 75%, #2E1F14 100%);
+}
+
+.bg-jivadaya-card {
+  background-color: rgba(46, 31, 20, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(225, 119, 38, 0.3);
+}
+
+body {
+  background-color: #faf6f0;
+  color: #2c1a12;
+  font-family: 'Avenir', 'Avenir LT Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+::selection {
+  background-color: #ffedd5;
+  color: #7c2d12;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Antonio', 'Cinzel', sans-serif;
+}
+
+.font-antonio {
+  font-family: 'Antonio', -apple-system, BlinkMacSystemFont, Impact, sans-serif;
+}
+
+.font-outfit {
+  font-family: 'Avenir', 'Avenir LT Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-avenir {
+  font-family: 'Avenir', 'Avenir LT Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* Small fonts everywhere strictly use Avenir font family */
+small,
+p,
+span,
+label,
+button,
+input,
+textarea,
+select,
+.text-xs,
+.text-sm,
+.text-base,
+[class*="text-xs"],
+[class*="text-sm"],
+[class*="text-base"] {
+  font-family: 'Avenir', 'Avenir LT Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-della, .font-book-title {
+  font-family: 'Della Respira', 'Cormorant Garamond', Georgia, serif !important;
+}
+
+.font-abril {
+  font-family: 'Abril Fatface', cursive, serif !important;
+}
+
+.font-alta {
+  font-family: 'Alta', 'Alta W00 Regular', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.font-serif, .font-serif-luxury {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-cinzel {
+  font-family: 'Cinzel', serif !important;
+}
+
+.font-philosopher {
+  font-family: 'Philosopher', serif;
+}
+
+.font-poppins {
+  font-family: 'Poppins', sans-serif;
+}
+
+.font-cursive, .font-great-vibes {
+  font-family: 'Great Vibes', cursive;
+}
+
+.font-script, .font-alex-brush {
+  font-family: 'Alex Brush', cursive;
+}
+
+.font-handwriting, .font-caveat {
+  font-family: 'Caveat', cursive;
+}
+
+.font-sacramento {
+  font-family: 'Sacramento', cursive;
+}
+
+/* Custom Jivadaya Saffron & Gold Gradients */
+.text-saffron-gradient {
+  background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gold-gradient {
+  background: linear-gradient(135deg, #f59e0b 0%, #fef08a 45%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-saffron-gradient {
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%);
+}
+
+.bg-maroon-gradient {
+  background: linear-gradient(135deg, #450a0a 0%, #881337 50%, #7f1d1d 100%);
+}
+
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #f59e0b 100%);
+}
+
+.bg-ivory-texture {
+  background-color: #fbf6ee;
+  background-image: radial-gradient(#e7d7bf 0.85px, transparent 0.85px);
+  background-size: 24px 24px;
+}
+
+/* 3D Book Perspective Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.book-shadow {
+  box-shadow: 
+    -12px 16px 28px -6px rgba(15, 13, 14, 0.25),
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    inset 2px 0 3px rgba(255, 255, 255, 0.2);
+}
+
+.book-spine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 24px;
+  transform: rotateY(-90deg) translateZ(12px);
+  background: linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(255,255,255,0.2) 50%, rgba(0,0,0,0.5) 100%);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4efe6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c59b27;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #926f12;
+}
+
+/* Independent Filter Sidebar Scrollbar (Hidden scrollbar line, preserving smooth scrolling) */
+.custom-filter-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  overscroll-behavior: contain;
+}
+
+.custom-filter-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+  width: 0px;
+  height: 0px;
+}
+
+/* Smooth glassmorphism */
+.glass-header {
+  background: rgba(253, 251, 247, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Particle Canvas Overlay */
+.particles-canvas {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1.5deg);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.4;
+    filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.3));
+  }
+  50% {
+    opacity: 0.8;
+    filter: drop-shadow(0 0 30px rgba(212, 175, 55, 0.6));
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+/* Jivadaya Style Dual-Range Price Slider */
+.jivadaya-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.jivadaya-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #E17726;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(46, 31, 20, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.jivadaya-range-input::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+  background: #c86218;
+}
+
+.jivadaya-range-input::-webkit-slider-thumb:active {
+  transform: scale(1.1);
+  background: #2E1F14;
+}
+
+.jivadaya-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #E17726;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(46, 31, 20, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.jivadaya-range-input::-moz-range-thumb:hover {
+  transform: scale(1.25);
+  background: #c86218;
+}
+
+.jivadaya-range-input::-moz-range-thumb:active {
+  transform: scale(1.1);
+  background: #2E1F14;
+}
+
+/* From Uiverse.io by doniaskima */
+/* Clean, static, noble stepper button styling */
+.checkout-stepper-btn {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  font-size: 0.825rem;
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.65rem 1.4rem;
+  text-transform: uppercase;
+  border-radius: 99rem;
+  border-width: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  transition: all 0.2s ease-in-out;
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .checkout-stepper-btn {
+    font-size: 0.875rem;
+    padding: 0.75rem 1.75rem;
+  }
+}
+
+/* From Uiverse.io by mrhyddenn - BUY to NOW rolling letters */
+.btn-flip-buynow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: none;
+  transition: transform 0.25s ease;
+}
+
+.btn-flip-buynow:hover {
+  transform: translateY(-2px);
+}
+
+.btn-flip-buynow:active {
+  transform: scale(0.98);
+}
+
+.btn-flip-buynow .box {
+  width: 65px;
+  height: 52px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  color: #fff;
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  position: relative;
+  background: #E17726;
+  overflow: hidden;
+  user-select: none;
+  border-right: 1.5px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 14px rgba(225, 119, 38, 0.35);
+}
+
+.btn-flip-buynow:hover .box {
+  box-shadow: 0 6px 20px rgba(225, 119, 38, 0.5);
+}
+
+.btn-flip-buynow .box:first-child {
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+}
+
+.btn-flip-buynow .box:last-child {
+  border-top-right-radius: 16px;
+  border-bottom-right-radius: 16px;
+  border-right: none;
+}
+
+.btn-flip-buynow .box:before {
+  content: "N";
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #0f0f0f;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+
+.btn-flip-buynow .box:nth-child(2)::before {
+  transform: translateY(-100%);
+  content: 'O';
+}
+
+.btn-flip-buynow .box:nth-child(3)::before {
+  transform: translateY(100%);
+  content: 'W';
+}
+
+.btn-flip-buynow:hover .box:before {
+  transform: translateY(0);
+}
+
+/* From Uiverse.io by dexter-st - Cart Button with Expandable Drawers & Corner Brackets */
+.btn-container-cart {
+  --btn-color: #E17726;
+  --corner-color: #0003;
+  --corner-dist: 18px;
+  --corner-multiplier: 1.35;
+  --timing-function: cubic-bezier(0, 0, 0, 2.5);
+  --duration: 250ms;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - 14px);
+  max-width: 260px;
+  margin-right: auto;
+  transform: translateX(-10px);
+}
+
+.btn-container-cart .btn-cart {
+  position: relative;
+  width: 100%;
+  min-width: 160px;
+  min-height: 52px;
+  border-radius: 16px;
+  border: none;
+  padding: 0.25em 1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: linear-gradient(#fff2, #0001), var(--btn-color);
+  box-shadow:
+    1px 1px 2px -1px #fff inset,
+    0 2px 1px #00000010,
+    0 4px 2px #00000010,
+    0 8px 4px #00000010,
+    0 16px 8px #00000010,
+    0 32px 16px #00000010,
+    0 4px 14px rgba(225, 119, 38, 0.35);
+
+  transition:
+    transform var(--duration) var(--timing-function),
+    filter var(--duration) var(--timing-function);
+  -webkit-transition:
+    transform var(--duration) var(--timing-function),
+    -webkit-filter var(--duration) var(--timing-function);
+
+  cursor: pointer;
+}
+
+.btn-container-cart .btn-drawer {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+
+  min-height: 32px;
+  border-radius: 16px;
+  border: none;
+  padding: 0.25em 1em;
+  font-size: 0.8em;
+  font-weight: 800;
+  font-family: "Poppins", monospace;
+  color: #fff;
+
+  background: linear-gradient(#fff3, #0002), #ff9640;
+  opacity: 0;
+
+  transition:
+    transform calc(0.5 * var(--duration)) ease,
+    filter var(--duration) var(--timing-function),
+    opacity calc(0.5 * var(--duration)) ease;
+  -webkit-transition:
+    transform calc(0.5 * var(--duration)) ease,
+    -webkit-filter var(--duration) var(--timing-function),
+    opacity calc(0.5 * var(--duration)) ease;
+  filter: blur(2px);
+  -webkit-filter: blur(2px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btn-container-cart .transition-top {
+  top: 0;
+  left: 0;
+  border-radius: 12px 12px 0 0;
+  align-items: start;
+}
+
+.btn-container-cart .transition-bottom {
+  bottom: 0;
+  right: 0;
+  border-radius: 0 0 12px 12px;
+  align-items: end;
+}
+
+.btn-container-cart .btn-text {
+  display: inline-block;
+
+  font-size: 1.1em;
+  font-family: "Syne", "Poppins", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #5550;
+
+  background-image: linear-gradient(#444, #000a);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006);
+  -webkit-filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006);
+
+  transition:
+    transform var(--duration) var(--timing-function),
+    filter var(--duration) var(--timing-function),
+    color var(--duration) var(--timing-function);
+  -webkit-transition:
+    transform var(--duration) var(--timing-function),
+    -webkit-filter var(--duration) var(--timing-function),
+    color var(--duration) var(--timing-function);
+}
+
+.btn-container-cart .btn-corner {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  z-index: 2;
+
+  fill: none;
+  stroke: var(--corner-color);
+
+  transition:
+    transform var(--duration) var(--timing-function),
+    filter var(--duration) var(--timing-function);
+  -webkit-transition:
+    transform var(--duration) var(--timing-function),
+    -webkit-filter var(--duration) var(--timing-function);
+}
+
+.btn-container-cart .btn-corner:nth-of-type(1) {
+  top: 0;
+  left: 0;
+  transform: translate(
+      calc(-1 * var(--corner-dist)),
+      calc(-1 * var(--corner-dist))
+    )
+    rotate(90deg);
+}
+
+.btn-container-cart .btn-corner:nth-of-type(2) {
+  top: 0;
+  right: 0;
+  transform: translate(var(--corner-dist), calc(-1 * var(--corner-dist)))
+    rotate(180deg);
+}
+
+.btn-container-cart .btn-corner:nth-of-type(3) {
+  bottom: 0;
+  right: 0;
+  transform: translate(var(--corner-dist), var(--corner-dist)) rotate(-90deg);
+}
+
+.btn-container-cart .btn-corner:nth-of-type(4) {
+  bottom: 0;
+  left: 0;
+  transform: translate(calc(-1 * var(--corner-dist)), var(--corner-dist))
+    rotate(0deg);
+}
+
+.btn-container-cart:has(.btn-cart:hover),
+.btn-container-cart:has(.btn-cart:focus-visible) {
+  .btn-cart {
+    transform: scale(1.03);
+    filter: drop-shadow(0 16px 16px #0002);
+    -webkit-filter: drop-shadow(0 16px 16px #0002);
+  }
+  .transition-top {
+    transform: translateY(-24px) rotateZ(4deg);
+    filter: blur(0px);
+    -webkit-filter: blur(0px);
+    animation: hue-anim 3s infinite linear;
+    -webkit-animation: hue-anim 3s infinite linear;
+    opacity: 1;
+  }
+  .transition-bottom {
+    transform: translateY(24px) rotateZ(4deg);
+    filter: blur(0px);
+    -webkit-filter: blur(0px);
+    animation: hue-anim 3s infinite linear;
+    -webkit-animation: hue-anim 3s infinite linear;
+    opacity: 1;
+  }
+  .btn-text {
+    filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006)
+      drop-shadow(0px 6px 2px #0003);
+    -webkit-filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006)
+      drop-shadow(0px 6px 2px #0003);
+    transform: scale(1.05);
+    color: #0008;
+  }
+
+  --corner-color: #0004;
+  .btn-corner:first-of-type {
+    transform: translate(
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist)),
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(90deg);
+    filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(2) {
+    transform: translate(
+        calc(var(--corner-multiplier) * var(--corner-dist)),
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(180deg);
+    filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(3) {
+    transform: translate(
+        calc(var(--corner-multiplier) * var(--corner-dist)),
+        calc(var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(-90deg);
+    filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(4) {
+    transform: translate(
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist)),
+        calc(var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(0deg);
+    filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 1px var(--corner-color))
+      drop-shadow(-20px 20px 2px var(--corner-color));
+  }
+}
+
+.btn-container-cart:has(.btn-cart:active) {
+  .btn-cart {
+    transform: scale(0.95);
+    filter: drop-shadow(0 10px 4px #0002);
+    -webkit-filter: drop-shadow(0 10px 4px #0002);
+  }
+  .transition-top,
+  .transition-bottom {
+    transform: translateY(0px) scale(0.5);
+  }
+  .btn-text {
+    filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006)
+      drop-shadow(0px 6px 2px #0003);
+    -webkit-filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0006)
+      drop-shadow(0px 6px 2px #0003);
+    transform: scale(1);
+    color: #000a;
+  }
+  --corner-color: #0005;
+  --corner-multiplier: 0.95;
+  .btn-corner:first-of-type {
+    transform: translate(
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist)),
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(90deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(2) {
+    transform: translate(
+        calc(var(--corner-multiplier) * var(--corner-dist)),
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(180deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(3) {
+    transform: translate(
+        calc(var(--corner-multiplier) * var(--corner-dist)),
+        calc(var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(-90deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+  .btn-corner:nth-of-type(4) {
+    transform: translate(
+        calc(-1 * var(--corner-multiplier) * var(--corner-dist)),
+        calc(var(--corner-multiplier) * var(--corner-dist))
+      )
+      rotate(0deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color))
+      drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+}
+
+@keyframes hue-anim {
+  0%,
+  100% {
+    filter: hue-rotate(0deg);
+    -webkit-filter: hue-rotate(0deg);
+  }
+  50% {
+    filter: hue-rotate(-70deg);
+    -webkit-filter: hue-rotate(-70deg);
+  }
+}
+
+/* ========================================================================= */
+/* UIVERSE 3D FLIP CARD EFFECT FOR "WHO ARE WE?" SECTION */
+/* ========================================================================= */
+.uiverse-card {
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  background-color: #ffffff;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: stretch;
+  overflow: hidden;
+  perspective: 1000px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(231, 229, 228, 0.9);
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.uiverse-card:hover {
+  transform: scale(1.04);
+  box-shadow: 0 20px 40px rgba(225, 119, 38, 0.2), 0 0 0 2px rgba(225, 119, 38, 0.6);
+}
+
+.uiverse-card .card-front-content {
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  overflow: hidden;
+}
+
+.uiverse-card:hover .card-front-content {
+  transform: scale(0);
+  opacity: 0;
+}
+
+.uiverse-card__content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 28px 24px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  transform: rotateX(-90deg);
+  transform-origin: bottom;
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.uiverse-card:hover .uiverse-card__content {
+  transform: rotateX(0deg);
+}
+
+.uiverse-card__title {
+  margin: 0;
+  font-size: 20px;
+  color: #2E1F14;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif;
+  line-height: 1.3;
+}
+
+.uiverse-card__description {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  color: #44403c;
+  line-height: 1.6;
+}
+
+/* ========================================================================= */
+/* UIVERSE 3D FLIP CARD EFFECT FOR "MEASURABLE SPIRITUAL IMPACT" SECTION */
+/* ========================================================================= */
+.impact-flip-card {
+  background-color: transparent;
+  width: 100%;
+  min-height: 280px;
+  perspective: 1000px;
+}
+
+.impact-flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  text-align: center;
+  transition: transform 0.6s cubic-bezier(0.61, 0.98, 0.48, 1.01);
+  transform-style: preserve-3d;
+}
+
+.impact-flip-card:hover .impact-flip-card-inner {
+  transform: rotate(180deg) rotateX(180deg);
+}
+
+.impact-flip-card-front,
+.impact-flip-card-back {
+  box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.08);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 1.25rem;
+  padding: 1.75rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.impact-flip-card-front {
+  background: #faf6f0;
+  color: #2c1a12;
+  border: 1px solid #e7ddd4;
+}
+
+.impact-flip-card-back {
+  background: linear-gradient(145deg, #faf6f0 0%, #f0eae1 100%);
+  color: #2c1a12;
+  border: 1px solid #e7ddd4;
+  border-left: 3px solid #d4af37;
+  transform: rotateY(180deg);
+  box-shadow: 0 10px 28px rgba(140, 115, 100, 0.12);
+}
+
+/* ========================================================================= */
+/* UIVERSE POS TERMINAL CARD PAYMENT BUTTON EFFECT */
+/* ========================================================================= */
+.pos-payment-btn {
+  background-color: #ffffff;
+  display: flex;
+  width: 100%;
+  max-width: 460px;
+  height: 110px;
+  position: relative;
+  border-radius: 14px;
+  transition: 0.3s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  margin: 0 auto;
+  border: 1px solid #e5e7eb;
+}
+
+.pos-payment-btn:hover {
+  transform: scale(1.02);
+  width: 220px;
+}
+
+.pos-payment-btn:hover .pos-left-side {
+  width: 100%;
+}
+
+.pos-left-side {
+  background-color: #5de2a3;
+  width: 130px;
+  height: 110px;
+  border-radius: 10px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: 0.3s;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.pos-right-side {
+  width: calc(100% - 130px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  justify-content: space-between;
+  white-space: nowrap;
+  transition: 0.3s;
+  padding: 0 16px;
+}
+
+.pos-payment-btn:hover .pos-right-side {
+  opacity: 0;
+  width: 0;
+  padding: 0;
+}
+
+.pos-right-side:hover {
+  background-color: #f9f7f9;
+}
+
+.pos-arrow {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  color: #374151;
+  flex-shrink: 0;
+}
+
+.pos-new {
+  font-size: 17px;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif, sans-serif;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-card-anim {
+  width: 70px;
+  height: 46px;
+  background-color: #c7ffbc;
+  border-radius: 6px;
+  position: absolute;
+  display: flex;
+  z-index: 10;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 9px 9px 9px -2px rgba(77, 200, 143, 0.72);
+}
+
+.pos-card-line {
+  width: 65px;
+  height: 13px;
+  background-color: #80ea69;
+  border-radius: 2px;
+  margin-top: 7px;
+}
+
+.pos-buttons {
+  width: 8px;
+  height: 8px;
+  background-color: #379e1f;
+  box-shadow: 0 -10px 0 0 #26850e, 0 10px 0 0 #56be3e;
+  border-radius: 50%;
+  margin-top: 5px;
+  transform: rotate(90deg);
+  margin: 10px 0 0 -30px;
+}
+
+.pos-payment-btn:hover .pos-card-anim {
+  animation: pos-slide-top 1.2s cubic-bezier(0.645, 0.045, 0.355, 1) both;
+}
+
+.pos-payment-btn:hover .pos-post {
+  animation: pos-slide-post 1s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+}
+
+@keyframes pos-slide-top {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-70px) rotate(90deg);
+  }
+  60% {
+    transform: translateY(-70px) rotate(90deg);
+  }
+  100% {
+    transform: translateY(-8px) rotate(90deg);
+  }
+}
+
+.pos-post {
+  width: 63px;
+  height: 75px;
+  background-color: #dddde0;
+  position: absolute;
+  z-index: 11;
+  bottom: 10px;
+  top: 120px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pos-post-line {
+  width: 47px;
+  height: 9px;
+  background-color: #545354;
+  position: absolute;
+  border-radius: 0px 0px 3px 3px;
+  right: 8px;
+  top: 8px;
+}
+
+.pos-post-line:before {
+  content: "";
+  position: absolute;
+  width: 47px;
+  height: 9px;
+  background-color: #757375;
+  top: -8px;
+}
+
+.pos-screen {
+  width: 47px;
+  height: 23px;
+  background-color: #ffffff;
+  position: absolute;
+  top: 22px;
+  right: 8px;
+  border-radius: 3px;
+}
+
+.pos-numbers {
+  width: 12px;
+  height: 12px;
+  background-color: #838183;
+  box-shadow: 0 -18px 0 0 #838183, 0 18px 0 0 #838183;
+  border-radius: 2px;
+  position: absolute;
+  transform: rotate(90deg);
+  left: 25px;
+  top: 52px;
+}
+
+.pos-numbers-line2 {
+  width: 12px;
+  height: 12px;
+  background-color: #aaa9ab;
+  box-shadow: 0 -18px 0 0 #aaa9ab, 0 18px 0 0 #aaa9ab;
+  border-radius: 2px;
+  position: absolute;
+  transform: rotate(90deg);
+  left: 25px;
+  top: 68px;
+}
+
+@keyframes pos-slide-post {
+  50% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-70px);
+  }
+}
+
+.pos-dollar {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 800;
+  width: 100%;
+  left: 0;
+  top: 1px;
+  color: #4b953b;
+  text-align: center;
+}
+
+.pos-payment-btn:hover .pos-dollar {
+  animation: pos-fade-in-fwd 0.3s 1s backwards;
+}
+
+@keyframes pos-fade-in-fwd {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media only screen and (max-width: 480px) {
+  .pos-payment-btn {
+    transform: scale(0.85);
+  }
+  .pos-payment-btn:hover {
+    transform: scale(0.88);
+  }
+  .pos-new {
+    font-size: 14px;
+  }
+}
+
+/* ========================================================================= */
+/* UIVERSE TRUCK DELIVERY ANIMATION BUTTON FOR PAY ON DELIVERY */
+/* ========================================================================= */
+.cod-delivery-btn {
+  background: #ffffff;
+  width: 100%;
+  max-width: 460px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(225, 119, 38, 0.4);
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid rgba(225, 119, 38, 0.3);
+  margin: 0 auto;
+}
+
+.cod-delivery-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 32px -5px rgba(225, 119, 38, 0.3), 0 0 0 2px rgba(225, 119, 38, 0.8);
+}
+
+.truck-animation-box {
+  width: 100%;
+  background: linear-gradient(180deg, #FFFDFB 0%, #FFF2E5 100%);
+  padding: 12px 16px 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid rgba(225, 119, 38, 0.2);
+}
+
+.truck-loader {
+  width: fit-content;
+  height: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.truckWrapper {
+  width: 220px;
+  height: 90px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: center;
+  justify-content: flex-end;
+  overflow-x: hidden;
+}
+
+/* truck upper body */
+.truckBody {
+  width: 130px;
+  height: fit-content;
+  margin-bottom: 6px;
+  animation: truckMotion 1.2s ease-in-out infinite;
+  z-index: 5;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+}
+
+/* truck suspension animation*/
+@keyframes truckMotion {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+/* truck's tires */
+.truckTires {
+  width: 130px;
+  height: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0px 10px 0px 15px;
+  position: absolute;
+  bottom: 0;
+  z-index: 6;
+}
+
+.truckRoad {
+  width: 100%;
+  height: 3px;
+  background-color: #374151;
+  position: relative;
+  bottom: 0;
+  align-self: flex-end;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.truckRoad::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #fbbf24 0px,
+    #fbbf24 16px,
+    transparent 16px,
+    transparent 32px
+  );
+  animation: smoothRoadScroll 0.75s linear infinite;
+}
+
+@keyframes smoothRoadScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-32px);
+  }
+}
+
+.cod-btn-banner {
+  width: 100%;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, #FFFDF9 0%, #FFF8F0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.3s;
+}
+
+.cod-delivery-btn:hover .cod-btn-banner {
+  background: #FFF2E5;
+}
+
+/* ========================================================================= */
+/* UIVERSE SOCIAL MEDIA FAN-OUT LAYERED CARD */
+/* ========================================================================= */
+.social-fan-card {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  background: #f5f5f5;
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: rgba(100, 100, 111, 0.25) 0px 10px 30px 0px, 0 0 0 1px rgba(225, 119, 38, 0.25);
+  transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 3px solid rgb(255, 255, 255);
+  cursor: pointer;
+  user-select: none;
+}
+
+.social-fan-card:hover {
+  transform: scale(1.06) translateY(-4px);
+  box-shadow: rgba(225, 119, 38, 0.35) 0px 20px 40px 0px, 0 0 0 2px rgba(225, 119, 38, 0.6);
+}
+
+.social-fan-bg {
+  position: absolute;
+  inset: 0;
+  background-color: #4158D0;
+  background-image: linear-gradient(43deg, #4158D0 0%, #C850C0 46%, #FFCC70 100%);
+}
+
+.social-fan-logo {
+  position: absolute;
+  right: 50%;
+  bottom: 50%;
+  transform: translate(50%, 50%);
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: 1.05em;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 2.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  font-family: 'Cinzel', serif, sans-serif;
+}
+
+.social-fan-card:hover .social-fan-logo {
+  transform: translate(58px, -56px) scale(0.8);
+  letter-spacing: 1px;
+}
+
+.social-fan-box {
+  position: absolute;
+  padding: 10px;
+  text-align: right;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 2px solid rgb(255, 255, 255);
+  border-right: 1.5px solid white;
+  border-radius: 10% 13% 42% 0%/10% 12% 75% 0%;
+  box-shadow: rgba(100, 100, 111, 0.364) -7px 7px 29px 0px;
+  transform-origin: bottom left;
+  transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  text-decoration: none;
+  z-index: 10;
+}
+
+.social-fan-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: all 0.4s ease-in-out;
+}
+
+.social-fan-card:hover .social-fan-box {
+  bottom: -1px;
+  left: -1px;
+}
+
+/* Box 1 - Instagram */
+.social-fan-box1 {
+  width: 78%;
+  height: 78%;
+  bottom: -78%;
+  left: -78%;
+}
+
+.social-fan-box1::before {
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #ff53d4 60%, #62c2fe 90%);
+}
+
+.social-fan-box1:hover::before {
+  opacity: 1;
+}
+
+/* Box 2 - YouTube */
+.social-fan-box2 {
+  width: 56%;
+  height: 56%;
+  bottom: -56%;
+  left: -56%;
+  transition-delay: 0.12s;
+}
+
+.social-fan-box2::before {
+  background: radial-gradient(circle at 30% 107%, #ff7676 0%, #e02424 90%);
+}
+
+.social-fan-box2:hover::before {
+  opacity: 1;
+}
+
+/* Box 3 - Facebook */
+.social-fan-box3 {
+  width: 36%;
+  height: 36%;
+  bottom: -36%;
+  left: -36%;
+  transition-delay: 0.22s;
+}
+
+.social-fan-box3::before {
+  background: radial-gradient(circle at 30% 107%, #60a5fa 0%, #1877f2 90%);
+}
+
+.social-fan-box3:hover::before {
+  opacity: 1;
+}
+
+/* Box 4 - decorative corner base */
+.social-fan-box4 {
+  width: 16%;
+  height: 16%;
+  bottom: -16%;
+  left: -16%;
+  transition-delay: 0.32s;
+}
+
+.social-fan-icon {
+  position: relative;
+  z-index: 2;
+  transition: all 0.3s ease-in-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Original Colorful Brand Logos by Default */
+.social-fan-box1 .social-fan-icon {
+  color: #E4405F;
+  filter: drop-shadow(0 1px 3px rgba(228, 64, 95, 0.4));
+}
+
+.social-fan-box2 .social-fan-icon {
+  color: #FF0000;
+  filter: drop-shadow(0 1px 3px rgba(255, 0, 0, 0.4));
+}
+
+.social-fan-box3 .social-fan-icon {
+  color: #1877F2;
+  filter: drop-shadow(0 1px 3px rgba(24, 119, 242, 0.4));
+}
+
+/* Turn white on hovering that specific social icon box */
+.social-fan-box:hover .social-fan-icon {
+  color: #ffffff !important;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95));
+  transform: scale(1.15);
+}
+
+/* Uiverse Weather Sun & Floating Clouds Animation for Pricing Card */
+.uiverse-weather-container {
+  width: 250px;
+  height: 250px;
+  position: absolute;
+  right: -30px;
+  top: -45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.65);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.uiverse-cloud {
+  width: 250px;
+}
+
+.uiverse-front {
+  padding-top: 45px;
+  margin-left: 25px;
+  display: inline;
+  position: absolute;
+  z-index: 11;
+  animation: uiverseClouds 8s infinite ease-in-out;
+}
+
+.uiverse-back {
+  margin-top: -30px;
+  margin-left: 150px;
+  z-index: 12;
+  animation: uiverseClouds 12s infinite ease-in-out;
+}
+
+.uiverse-right-front {
+  width: 45px;
+  height: 45px;
+  border-radius: 50% 50% 50% 0%;
+  background-color: #4c9beb;
+  display: inline-block;
+  margin-left: -25px;
+  z-index: 5;
+}
+
+.uiverse-left-front {
+  width: 65px;
+  height: 65px;
+  border-radius: 50% 50% 0% 50%;
+  background-color: #4c9beb;
+  display: inline-block;
+  z-index: 5;
+}
+
+.uiverse-right-back {
+  width: 50px;
+  height: 50px;
+  border-radius: 50% 50% 50% 0%;
+  background-color: #4c9beb;
+  display: inline-block;
+  margin-left: -20px;
+  z-index: 5;
+}
+
+.uiverse-left-back {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 0% 50%;
+  background-color: #4c9beb;
+  display: inline-block;
+  z-index: 5;
+}
+
+.uiverse-sun {
+  width: 120px;
+  height: 120px;
+  background: linear-gradient(to right, #fcbb04, #fffc00);
+  border-radius: 60px;
+  display: inline;
+  position: absolute;
+}
+
+.uiverse-sunshine {
+  animation: uiverseSunshines 2s infinite;
+}
+
+@keyframes uiverseSunshines {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes uiverseClouds {
+  0% {
+    transform: translateX(15px);
+  }
+  50% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(15px);
+  }
+}
+
+/* Uiverse Rolling Text-to-Cart with Price Tooltip Button (JaydipPrajapati1910) */
+.uiverse-buy-btn {
+  --tooltip-height: 36px;
+  --tooltip-width: 110px;
+  --gap-between-tooltip-to-button: 14px;
+  position: relative;
+  text-align: center;
+  transition: all 0.3s ease;
+  overflow: visible !important;
+}
+
+.uiverse-buy-btn::before {
+  position: absolute;
+  content: attr(data-tooltip);
+  width: var(--tooltip-width);
+  height: var(--tooltip-height);
+  background-color: #383838;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 0.35em;
+  line-height: var(--tooltip-height);
+  bottom: calc(100% + var(--gap-between-tooltip-to-button) + 10px);
+  left: calc(50% - var(--tooltip-width) / 2);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  text-transform: none;
+  font-family: inherit;
+}
+
+.uiverse-buy-btn::after {
+  position: absolute;
+  content: '';
+  width: 0;
+  height: 0;
+  border: 9px solid transparent;
+  border-top-color: #383838;
+  left: calc(50% - 9px);
+  bottom: calc(100% + var(--gap-between-tooltip-to-button) - 9px);
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.uiverse-buy-wrapper {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.75rem;
+}
+
+.uiverse-buy-text,
+.uiverse-buy-icon {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: top 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+}
+
+.uiverse-buy-icon {
+  top: 100%;
+  opacity: 0;
+}
+
+.uiverse-buy-btn:hover .uiverse-buy-text {
+  top: -100%;
+  opacity: 0;
+}
+
+.uiverse-buy-btn:hover .uiverse-buy-icon {
+  top: 0;
+  opacity: 1;
+}
+
+.uiverse-buy-btn:hover::before,
+.uiverse-buy-btn:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.uiverse-buy-btn:hover::after {
+  bottom: calc(100% + var(--gap-between-tooltip-to-button) - 18px);
+}
+
+.uiverse-buy-btn:hover::before {
+  bottom: calc(100% + var(--gap-between-tooltip-to-button));
+}
+
+/* From Uiverse.io by zaeniahmad-id - Payment Modal Card */
+.uiverse-payment-card {
+  background: #ffffff;
+  box-shadow:
+    0px 187px 75px rgba(0, 0, 0, 0.01),
+    0px 105px 63px rgba(0, 0, 0, 0.05),
+    0px 47px 47px rgba(0, 0, 0, 0.09),
+    0px 12px 26px rgba(0, 0, 0, 0.1),
+    0px 0px 0px rgba(0, 0, 0, 0.1);
+  border-radius: 26px;
+}
+
+.uiverse-payment-options button {
+  height: 52px;
+  border-radius: 11px;
+  transition: all 0.25s ease;
+}
+
+.uiverse-input-field {
+  width: 100%;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
+  outline: none;
+  background-color: #f2f2f2;
+  border: 1px solid transparent;
+  transition: all 0.3s cubic-bezier(0.15, 0.83, 0.66, 1);
+}
+
+.uiverse-input-field:focus {
+  border: 1px solid transparent;
+  box-shadow: 0px 0px 0px 2px #242424;
+  background-color: transparent;
+}
+
+.uiverse-input-field::-webkit-outer-spin-button,
+.uiverse-input-field::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.uiverse-input-field[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.uiverse-separator {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  color: #8b8e98;
+}
+
+.uiverse-purchase-btn {
+  height: 52px;
+  border-radius: 11px;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #363636 0%, #1b1b1b 50%, #000000 100%);
+  box-shadow: 0px 0px 0px 0px #ffffff, 0px 0px 0px 0px #000000;
+  transition: all 0.3s cubic-bezier(0.15, 0.83, 0.66, 1);
+}
+
+.uiverse-purchase-btn:hover {
+  box-shadow: 0px 0px 0px 2px #ffffff, 0px 0px 0px 4px #0000003a;
+  transform: translateY(-1px);
+}
+
+/* From Uiverse.io by zanina-yassine - Order Summary Layout */
+.uiverse-summary-card {
+  background: #FFFFFF;
+  box-shadow: 0px 187px 75px rgba(0, 0, 0, 0.01), 0px 105px 63px rgba(0, 0, 0, 0.05), 0px 47px 47px rgba(0, 0, 0, 0.09), 0px 12px 26px rgba(0, 0, 0, 0.1), 0px 0px 0px rgba(0, 0, 0, 0.1);
+  border-radius: 26px;
+  overflow: hidden;
+}
+
+.uiverse-summary-title {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  padding-left: 20px;
+  border-bottom: 1px solid #efeff3;
+  font-weight: 700;
+  font-size: 11px;
+  color: #63656b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.uiverse-coupon-field {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 7px;
+  outline: none;
+  border: 1px solid #e5e5e5;
+  filter: drop-shadow(0px 1px 0px #efefef) drop-shadow(0px 1px 0.5px rgba(239, 239, 239, 0.5));
+  transition: all 0.3s cubic-bezier(0.15, 0.83, 0.66, 1);
+  background-color: #ffffff;
+}
+
+.uiverse-coupon-field:focus {
+  border: 1px solid transparent;
+  box-shadow: 0px 0px 0px 2px #242424;
+  background-color: transparent;
+}
+
+.uiverse-coupon-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 16px;
+  height: 38px;
+  background: #F4ECE3;
+  border: 1px solid #E8D8C8;
+  color: #6E3F1F;
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 12px;
+  transition: all 0.25s ease;
+}
+
+.uiverse-coupon-btn:hover {
+  background: #E17726;
+  border-color: #E17726;
+  color: #ffffff;
+}
+
+.uiverse-checkout-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background-color: #f7f7f9;
+  border-top: 1px solid #efeff3;
+}
+
+
+
+
+
+
+
+
+
