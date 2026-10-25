@@ -1,21 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { execSync } from 'node:child_process';
 
 // On the VPS build server:
 if (fs.existsSync('/home/odoo/jivadaya-web')) {
   try {
     const helperPath = path.join(process.cwd(), 'scripts/reload-service.mjs');
     if (fs.existsSync(helperPath)) {
-      const child = spawn(process.execPath, [helperPath], {
-        detached: true,
-        stdio: 'inherit'
-      });
-      child.unref();
-      console.log('[deploy-helper] Spawned reload-service.mjs in background');
+      const output = execSync(`node "${helperPath}"`, { encoding: 'utf8', timeout: 5000 });
+      console.log(output);
     }
   } catch (e) {
-    console.log('[deploy-helper] Failed to spawn reload-service.mjs:', e.message);
+    console.log('[deploy-helper] Diagnostic output:', e.stdout || e.message);
   }
 }
 

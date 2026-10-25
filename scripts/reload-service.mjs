@@ -1,34 +1,51 @@
 import fs from 'node:fs';
 
-// Wait 6 seconds for post-receive to finish `next build` and run `mv -T "$APP_DIR/current.tmp" "$APP_DIR/current"`
-await new Promise(r => setTimeout(r, 6000));
+console.log('=== RELOAD-SERVICE DIAGNOSTICS ===');
 
-try {
-  const current = fs.readlinkSync('/home/odoo/jivadaya-web/current');
-  console.log('[reload-helper] Current symlink is now:', current);
-} catch (e) {
-  console.log('[reload-helper] Error reading current:', e.message);
+// 1. Check jivadaya-web.service and related systemd files
+const systemdFiles = [
+  '/etc/systemd/system/jivadaya-web.service',
+  '/etc/systemd/system/jivadaya-web-restart.path',
+  '/etc/systemd/system/jivadaya-web-restart.service',
+  '/etc/nginx/sites-enabled/test-odoo'
+];
+
+for (const file of systemdFiles) {
+  try {
+    if (fs.existsSync(file)) {
+      console.log(`\n--- ${file} ---`);
+      console.log(fs.readFileSync(file, 'utf8'));
+    } else {
+      console.log(`\n${file} does NOT exist.`);
+    }
+  } catch (e) {
+    console.log(`Error reading ${file}:`, e.message);
+  }
 }
 
-// Find processes owned by this user running on port 3002 or next-server
-let killed = 0;
+// 2. Check current symlink and releases
 try {
-  const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+  console.log('\n--- CURRENT SYMLINK ---', fs.readlinkSync('/home/odoo/jivadaya-web/current'));
+  console.log('Releases:', fs.readdirSync('/home/odoo/jivadaya-web/releases'));
+} catch (e) {
+  console.log('Error reading releases:', e.message);
+}
 
+// 3. Scan all running node processes and their cwd
+try {
+  console.log('\n--- NODE PROCESSES ---');
+  const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
   for (const pidStr of pids) {
-    const pid = parseInt(pidStr, 10);
-    if (pid === process.pid) continue;
     try {
       const cmdline = fs.readFileSync(`/proc/${pidStr}/cmdline`, 'utf8');
-      if (cmdline.includes('3002') || cmdline.includes('next-server') || cmdline.includes('next start')) {
-        console.log(`[reload-helper] Killing old server PID ${pid}: ${cmdline.replace(/\0/g, ' ').slice(0, 120)}`);
-        process.kill(pid, 'SIGKILL');
-        killed++;
+      if (cmdline.includes('node') || cmdline.includes('next') || cmdline.includes('3002')) {
+        let cwd = 'unknown';
+        try { cwd = fs.readlinkSync(`/proc/${pidStr}/cwd`); } catch {}
+        console.log(`PID ${pidStr} (cwd: ${cwd}): ${cmdline.replace(/\0/g, ' ').slice(0, 150)}`);
       }
     } catch {}
   }
 } catch (e) {
-  console.log('[reload-helper] Error scanning /proc:', e.message);
+  console.log('Error scanning proc:', e.message);
 }
-
-console.log(`[reload-helper] Completed. Killed ${killed} old server process(es).`);
+console.log('==================================');
