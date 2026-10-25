@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Book } from '../types';
 import { BOOKS_DATA } from '../data/books';
+import { getStoredBooks } from '../utils/booksManager';
 import {
   ArrowLeft,
   BookOpen,
@@ -172,9 +173,10 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
   }, [isAutoSlideActive, galleryImages.length, isHoveringImage, book.id]);
 
   // Previous and Next Book navigation
-  const currentBookIndex = BOOKS_DATA.findIndex((b) => b.id === book.id);
-  const prevBook = currentBookIndex > 0 ? BOOKS_DATA[currentBookIndex - 1] : BOOKS_DATA[BOOKS_DATA.length - 1];
-  const nextBook = currentBookIndex < BOOKS_DATA.length - 1 ? BOOKS_DATA[currentBookIndex + 1] : BOOKS_DATA[0];
+  const allBooks = typeof window !== 'undefined' ? getStoredBooks() : BOOKS_DATA;
+  const currentBookIndex = allBooks.findIndex((b) => b.id === book.id);
+  const prevBook = currentBookIndex > 0 ? allBooks[currentBookIndex - 1] : allBooks[allBooks.length - 1];
+  const nextBook = currentBookIndex < allBooks.length - 1 ? allBooks[currentBookIndex + 1] : allBooks[0];
 
   // When user clicks the back arrow button to see previous book, auto-slide stops
   const handleGoToPrevBook = () => {
@@ -350,7 +352,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
   };
 
   // Filter related books
-  const relatedBooks = BOOKS_DATA.filter((b) => b.id !== book.id).slice(0, 3);
+  const relatedBooks = allBooks.filter((b) => b.id !== book.id).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-stone-900 pt-24 pb-20 px-4 sm:px-6 lg:px-8">

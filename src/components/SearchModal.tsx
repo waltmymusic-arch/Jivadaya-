@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, X, BookOpen, Calendar, FileText } from 'lucide-react';
 import { BOOKS_DATA } from '../data/books';
+import { getStoredBooks } from '../utils/booksManager';
 import { EVENTS_DATA } from '../data/events';
+import { getStoredEvents } from '../utils/eventsManager';
 import { NEWS_DATA } from '../data/news';
+import { getStoredNews } from '../utils/newsManager';
 import { playPageTurnSound } from '../utils/sound';
 
 interface SearchModalProps {
@@ -23,16 +26,21 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   if (!isOpen) return null;
 
+  const activeBooks = typeof window !== 'undefined' ? getStoredBooks() : BOOKS_DATA;
+
   const filteredBooks = query.trim()
-    ? BOOKS_DATA.filter(b => b.title.toLowerCase().includes(query.toLowerCase()) || b.description.toLowerCase().includes(query.toLowerCase()) || b.tags.some(t => t.toLowerCase().includes(query.toLowerCase())))
+    ? activeBooks.filter(b => b.title.toLowerCase().includes(query.toLowerCase()) || b.description.toLowerCase().includes(query.toLowerCase()) || b.tags.some(t => t.toLowerCase().includes(query.toLowerCase())))
     : [];
 
+  const activeEvents = typeof window !== 'undefined' ? getStoredEvents() : EVENTS_DATA;
+  const activeNews = typeof window !== 'undefined' ? getStoredNews() : NEWS_DATA;
+
   const filteredEvents = query.trim()
-    ? EVENTS_DATA.filter(e => e.title.toLowerCase().includes(query.toLowerCase()) || e.description.toLowerCase().includes(query.toLowerCase()))
+    ? activeEvents.filter(e => e.title.toLowerCase().includes(query.toLowerCase()) || e.description.toLowerCase().includes(query.toLowerCase()))
     : [];
 
   const filteredNews = query.trim()
-    ? NEWS_DATA.filter(n => n.title.toLowerCase().includes(query.toLowerCase()) || n.summary.toLowerCase().includes(query.toLowerCase()))
+    ? activeNews.filter(n => n.title.toLowerCase().includes(query.toLowerCase()) || n.summary.toLowerCase().includes(query.toLowerCase()))
     : [];
 
   return (

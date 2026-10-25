@@ -41,14 +41,23 @@ import { Bot, Sparkles } from 'lucide-react';
 
 import { Book, CartItem, NewsArticle } from './types';
 import { BOOKS_DATA } from './data/books';
+import { getStoredBooks } from './utils/booksManager';
 import { NEWS_DATA } from './data/news';
 import { playSingingBowlSound } from './utils/sound';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState('home');
   const [currency, setCurrency] = useState('INR');
   const [storeCategory, setStoreCategory] = useState('All');
+  const [courseCategory, setCourseCategory] = useState('All');
 
   // Modal & Drawer states
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
@@ -65,10 +74,67 @@ export default function App() {
   const highlightTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoCloseCartTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // -----------------------------------------------------------------
+  // Exact Noho Kinetic Smooth Scrolling Engine (extracted from noho.bundle.min.js)
+  // -----------------------------------------------------------------
+  useEffect(() => {
+    // Exact settings from Noho's production bundle:
+    // duration: 3, smoothWheel: true, syncTouch: true, syncTouchLerp: 0.075, allowNestedScroll: true
+    const lenis = new Lenis({
+      duration: 3,
+      smoothWheel: true,
+      syncTouch: true,
+      syncTouchLerp: 0.075,
+      gestureOrientation: 'vertical',
+      allowNestedScroll: true,
+    });
+
+    lenis.on('scroll', () => {
+      ScrollTrigger.update();
+    });
+
+    const updateLenis = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
+
+    (window as any).__lenis = lenis;
+
+    return () => {
+      gsap.ticker.remove(updateLenis);
+      lenis.destroy();
+      delete (window as any).__lenis;
+    };
+  }, []);
+
+  // Pause Lenis when modal/drawer is open to prevent background scrolling
+  useEffect(() => {
+    const isModalOpen = cartOpen || searchOpen || libraryOpen || adminOpen || vedicAiOpen;
+    const lenis = (window as any).__lenis;
+    if (lenis) {
+      if (isModalOpen) {
+        lenis.stop();
+      } else {
+        lenis.start();
+      }
+    }
+  }, [cartOpen, searchOpen, libraryOpen, adminOpen, vedicAiOpen]);
+
+  const scrollToTop = () => {
+    const lenis = (window as any).__lenis;
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
   // Page view navigation
   const handleNavigate = (sectionId: string) => {
     setActiveSection(sectionId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   // Cart operations with 3D flying book animation (ONLY for Add to Cart)
@@ -190,22 +256,23 @@ export default function App() {
     });
 
     setActiveSection('checkout');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   const handleOpenBookDetail = (bookId: string) => {
-    const book = BOOKS_DATA.find((b) => b.id === bookId);
+    const allBooks = typeof window !== 'undefined' ? getStoredBooks() : BOOKS_DATA;
+    const book = allBooks.find((b) => b.id === bookId) || BOOKS_DATA.find((b) => b.id === bookId);
     if (book) {
       setSelectedBook(book);
       setActiveSection('book-detail');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     }
   };
 
   const handleOpenArticle = (article: NewsArticle) => {
     setSelectedArticle(article);
     setActiveSection('blog-detail');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   return (
@@ -228,6 +295,9 @@ export default function App() {
         onOpenAdminPanel={() => setAdminOpen(true)}
         onOpenVedicAi={() => setVedicAiOpen(true)}
         onOpenBookDetail={handleOpenBookDetail}
+        onSelectCourseCategory={(category) => {
+          setCourseCategory(category);
+        }}
         onOpenDonateModal={() => {
           handleNavigate('support');
         }}
@@ -265,7 +335,10 @@ export default function App() {
               onNavigateToStore={() => handleNavigate('shop')}
               onScrollToSection={handleNavigate}
             />
-            <NewsSection onOpenArticle={handleOpenArticle} />
+            <NewsSection
+              onOpenArticle={handleOpenArticle}
+              onNavigateToStore={() => handleNavigate('shop')}
+            />
             <TeamSection />
             <TestimonialsSection />
           </>
@@ -287,7 +360,10 @@ export default function App() {
 
         {/* 3. COURSES PAGE */}
         {activeSection === 'courses' && (
-          <CoursesSection onOpenVedicAi={() => setVedicAiOpen(true)} />
+          <CoursesSection
+            onOpenVedicAi={() => setVedicAiOpen(true)}
+            initialCategory={courseCategory}
+          />
         )}
 
         {/* 4. EVENTS PAGE */}
@@ -307,6 +383,13 @@ export default function App() {
             <StoryTimeline />
             <ImpactSection />
           </>
+        )}
+
+        {/* 6B. DEDICATED MEET OUR TEAM PAGE */}
+        {activeSection === 'team' && (
+          <div className="pt-8 sm:pt-12 min-h-[70vh]">
+            <TeamSection />
+          </div>
         )}
 
         {/* 7. BLOG PAGE */}

@@ -11,39 +11,45 @@ interface WaterDrop {
 }
 
 export const CustomCursor: React.FC = () => {
-  const [position, setPosition] = useState({ x: -100, y: -100 });
   const [isHovered, setIsHovered] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dotRef = useRef<HTMLDivElement | null>(null);
   const mousePosRef = useRef({ x: -100, y: -100 });
   const prevPosRef = useRef({ x: -100, y: -100 });
   const smoothHeadRef = useRef({ x: -100, y: -100 });
+  const isHoveredRef = useRef(false);
 
-  // Mouse tracking & hover state
+  // Mouse tracking & direct transform (zero React re-render per pixel)
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       const x = e.clientX;
       const y = e.clientY;
-      setPosition({ x, y });
       mousePosRef.current = { x, y };
 
+      if (dotRef.current) {
+        const offset = isHoveredRef.current ? 8 : 4;
+        dotRef.current.style.transform = `translate3d(${x - offset}px, ${y - offset}px, 0)`;
+      }
+
       const target = e.target as HTMLElement | null;
-      if (
+      const hovered = Boolean(
         target &&
-        (target.tagName === 'BUTTON' ||
-          target.tagName === 'A' ||
-          target.tagName === 'INPUT' ||
-          target.closest('button') ||
-          target.closest('a') ||
-          target.closest('.interactive-card'))
-      ) {
-        setIsHovered(true);
-      } else {
-        setIsHovered(false);
+          (target.tagName === 'BUTTON' ||
+            target.tagName === 'A' ||
+            target.tagName === 'INPUT' ||
+            target.closest('button') ||
+            target.closest('a') ||
+            target.closest('.interactive-card'))
+      );
+
+      if (hovered !== isHoveredRef.current) {
+        isHoveredRef.current = hovered;
+        setIsHovered(hovered);
       }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
@@ -184,15 +190,14 @@ export const CustomCursor: React.FC = () => {
 
       {/* Subtle glass water center dot */}
       <div
-        className={`fixed pointer-events-none z-[9999] rounded-full transition-transform duration-75 ease-out hidden md:block ${
+        ref={dotRef}
+        className={`fixed pointer-events-none z-[9999] rounded-full will-change-transform hidden md:block ${
           isHovered
-            ? 'w-4 h-4 bg-white/20 border border-white/70 shadow-[0_0_8px_rgba(255,255,255,0.4)] scale-125'
+            ? 'w-4 h-4 bg-white/20 border border-white/70 shadow-[0_0_8px_rgba(255,255,255,0.4)]'
             : 'w-2 h-2 bg-white/50 border border-white/80 shadow-[0_0_4px_rgba(255,255,255,0.3)]'
         }`}
         style={{
-          transform: `translate3d(${position.x - (isHovered ? 8 : 4)}px, ${
-            position.y - (isHovered ? 8 : 4)
-          }px, 0)`,
+          transform: 'translate3d(-100px, -100px, 0)',
         }}
       />
     </>

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, GraduationCap, Clock, Award, Users, Sparkles, CheckCircle2, Play, ArrowRight, Bot, X, Calendar } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
+import { NohoHeroSection } from './NohoHeroSection';
+import { NohoQuoteSection } from './NohoQuoteSection';
 
 interface Course {
   id: string;
@@ -141,15 +143,23 @@ const COURSES_DATA: Course[] = [
 
 interface CoursesSectionProps {
   onOpenVedicAi?: () => void;
+  initialCategory?: string;
 }
 
-export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi }) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi, initialCategory = 'All' }) => {
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [enrolledCourses, setEnrolledCourses] = useState<string[]>([]);
   const [enrollSuccess, setEnrollSuccess] = useState<string | null>(null);
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
+
+  // Keep selectedCategory synced if initialCategory changes
+  React.useEffect(() => {
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialCategory]);
 
   const categories = ['All', 'Gita Study', 'Sanskrit', 'Vedanta', 'Meditation', 'Youth', 'Certificate'];
 
@@ -166,64 +176,14 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi })
   };
 
   return (
-    <div className="py-24 bg-[#FFFDFB] text-stone-900 relative min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        
-        {/* Header Hero Banner */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-orange-100 border border-orange-300 text-orange-900 text-xs font-cinzel font-semibold tracking-widest uppercase shadow-sm"
-          >
-            <GraduationCap className="w-4 h-4 text-orange-600" />
-            <span>Vedantic Education & Online Academy</span>
-          </motion.div>
+    <div className="bg-[#FFFDFB] text-stone-900 relative min-h-screen">
+      {/* Exact Noho Hero Section with Interactive Kinetic Animation & Image Mosaic */}
+      <NohoHeroSection />
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-stone-900 tracking-tight"
-          >
-            Sacred Courses & <span className="text-orange-600">Wisdom Study</span>
-          </motion.h1>
+      {/* Noho Quote Section with Dynamic Mask Expansion/Reveal Cycle */}
+      <NohoQuoteSection />
 
-          <p className="font-cursive text-2xl sm:text-3xl text-[#E17726] pt-1">
-            Learn Timeless Philosophy & Ancient Sanskrit Verses
-          </p>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-base sm:text-lg text-stone-600 font-normal leading-relaxed"
-          >
-            Immerse yourself in authentic live and self-paced courses taught by seasoned monastic scholars, Indologists, and spiritual mentors. All introductory courses are offered free or by voluntary contribution.
-          </motion.p>
-
-          {/* AI Tutor Highlight */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="pt-2"
-          >
-            <button
-              onClick={() => {
-                playPageTurnSound();
-                if (onOpenVedicAi) onOpenVedicAi();
-              }}
-              className="inline-flex items-center space-x-2 px-6 py-3 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-amber-700 text-white font-bold text-xs tracking-wider shadow-md hover:shadow-xl transition-all"
-            >
-              <Bot className="w-4 h-4 text-amber-200 animate-pulse" />
-              <span>ASK VEDIC AI COURSE ASSISTANT</span>
-              <Sparkles className="w-4 h-4 text-amber-200" />
-            </button>
-          </motion.div>
-        </div>
-
+      <div className="pt-10 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Category Selector Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {categories.map((cat) => (

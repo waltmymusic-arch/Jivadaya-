@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { NewsArticle } from '../types';
 import { NEWS_DATA } from '../data/news';
+import { getStoredNews } from '../utils/newsManager';
 import { ArrowLeft, Clock, Calendar, User, Share2, Bookmark, Check, Sparkles, BookOpen, Heart, ArrowRight } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 
@@ -37,7 +38,8 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
     setLikeCount((prev) => (isLiked ? prev - 1 : prev + 1));
   };
 
-  const otherArticles = NEWS_DATA.filter((a) => a.id !== article.id);
+  const allArticles = typeof window !== 'undefined' ? getStoredNews() : NEWS_DATA;
+  const otherArticles = allArticles.filter((a) => a.id !== article.id);
 
   return (
     <div className="min-h-screen bg-[#FFFDFB] text-stone-900 pt-28 sm:pt-32 pb-24 relative overflow-hidden">

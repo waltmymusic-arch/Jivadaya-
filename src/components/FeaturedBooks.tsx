@@ -30,6 +30,7 @@ import { formatCurrency } from '../utils/formatters';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 import { getBookRatingStats } from '../utils/reviewsManager';
 import { cartAnimationManager } from '../utils/cartAnimationManager';
+import { getStoredBooks, BOOKS_CHANGED_EVENT } from '../utils/booksManager';
 import { GiveRatingModal } from './GiveRatingModal';
 import { BookCardImageSlider } from './BookCardImageSlider';
 
@@ -41,6 +42,7 @@ interface FeaturedBooksProps {
   isHomePage?: boolean;
   initialCategory?: string;
   onNavigateToStore?: (category?: string) => void;
+  customBooks?: Book[];
 }
 
 type SortOption = 'featured' | 'bestsellers' | 'rating' | 'price-high' | 'price-low' | 'alphabetical';
@@ -295,7 +297,30 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
   isHomePage = false,
   initialCategory = 'All',
   onNavigateToStore,
+  customBooks,
 }) => {
+  // Live catalog synchronized with Admin Panel storage
+  const [liveCatalog, setLiveCatalog] = useState<Book[]>(() => {
+    return customBooks && customBooks.length > 0
+      ? customBooks
+      : typeof window !== 'undefined'
+      ? getStoredBooks()
+      : BOOKS_DATA;
+  });
+
+  useEffect(() => {
+    if (customBooks && customBooks.length > 0) {
+      setLiveCatalog(customBooks);
+      return;
+    }
+    const syncBooks = () => {
+      setLiveCatalog(getStoredBooks());
+    };
+    syncBooks();
+    window.addEventListener(BOOKS_CHANGED_EVENT, syncBooks);
+    return () => window.removeEventListener(BOOKS_CHANGED_EVENT, syncBooks);
+  }, [customBooks]);
+
   // Category state
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
 
@@ -446,7 +471,7 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
       updated = wishlistIds.filter((id) => id !== bookId);
     } else {
       updated = [...wishlistIds, bookId];
-      const targetBook = booksWithDynamicStats.find((b) => b.id === bookId) || BOOKS_DATA.find((b) => b.id === bookId);
+      const targetBook = booksWithDynamicStats.find((b) => b.id === bookId) || liveCatalog.find((b) => b.id === bookId);
       if (targetBook) {
         cartAnimationManager.triggerFlyToLibrary(targetBook, e);
       }
@@ -511,7 +536,7 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
   ];
 
   // Process books with dynamic rating stats
-  const booksWithDynamicStats = BOOKS_DATA.map((b) => {
+  const booksWithDynamicStats = liveCatalog.map((b) => {
     const stats = getBookRatingStats(b.id, b.rating, b.reviewsCount);
     return {
       ...b,

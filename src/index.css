@@ -3,6 +3,165 @@
 @import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Antonio:wght@400;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Della+Respira&family=Great+Vibes&family=Cinzel:wght@400;500;600;700;800;900&family=Alex+Brush&family=Caveat:wght@400;600;700&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sacramento&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Mango Grotesque';
+  src: url('/fonts/mango/MangoGrotesque-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mangogrotesque';
+  src: url('/fonts/mango/MangoGrotesque-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mango Grotesque Vf';
+  src: url('/fonts/mango/MangoGrotesque-VF.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Montreal';
+  src: url('/fonts/mango/NeueMontreal-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Montreal';
+  src: url('/fonts/mango/NeueMontreal-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Montreal';
+  src: url('/fonts/mango/NeueMontreal-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neuemontreal';
+  src: url('/fonts/mango/NeueMontreal-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neuemontreal';
+  src: url('/fonts/mango/NeueMontreal-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neuemontreal';
+  src: url('/fonts/mango/NeueMontreal-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Brand Section (iper.com.au exact match) */
+.section-brand {
+  overflow: hidden;
+}
+
+@media (max-width: 991px) {
+  .section-brand .image-wrapper-brand {
+    position: static !important;
+    width: 100% !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    margin-top: 1rem;
+  }
+  .section-brand .image-brand {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 3 / 2 !important;
+    border-radius: 20px !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .section-brand .text-image-brand {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+  }
+  .section-brand .text-size-218 {
+    font-size: 12vw !important;
+    font-variation-settings: "wght" 750 !important;
+  }
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/noho-assets/fonts/667ab0784136240d5e8010d7_Switzer-Semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/noho-assets/fonts/667ab07840bd3945abc5dc76_Switzer-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/noho-assets/fonts/667ab078b05a6478d90c054f_Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/noho-assets/fonts/667ab079892cd32135eb588f_Switzer-VariableItalic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer Variable';
+  src: url('/noho-assets/fonts/667ab078b05a6478d90c054f_Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/noho-assets/fonts/667ab079892cd32135eb588f_Switzer-VariableItalic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer Variable';
+  src: url('/noho-assets/fonts/667ab078b05a6478d90c054f_Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Reference Palette & Fonts from gopalkrishnagoswami.com */
   --font-heading: 'Antonio', -apple-system, BlinkMacSystemFont, Impact, sans-serif;
@@ -42,6 +201,14 @@
   border: 1px solid rgba(225, 119, 38, 0.3);
 }
 
+html {
+  scroll-behavior: auto !important;
+}
+
+html.lenis, html.lenis body {
+  height: auto;
+}
+
 body {
   background-color: #faf6f0;
   color: #2c1a12;
@@ -57,6 +224,20 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: 'Antonio', 'Cinzel', sans-serif;
+}
+
+/* Ensure Switzer applies with highest priority to Noho Hero Section */
+.noho-title-line,
+.noho-slogan,
+.noho-hero-scope h1,
+.noho-hero-scope p {
+  font-family: 'Switzer', 'Switzer Variable', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.noho-hero-scope h1.font-serif,
+.noho-hero-scope .font-serif.noho-title-line,
+.noho-hero-scope .noho-sacred-title {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
 }
 
 .font-antonio {
@@ -1816,6 +1997,258 @@ select,
   background-color: #f7f7f9;
   border-top: 1px solid #efeff3;
 }
+
+/* ==========================================================================
+   JIVADAYA ADMIN PANEL - LIGHT THEME (DAY LIGHT MODE)
+   Clean, crisp white, beautiful and attractive aesthetic for day light
+   ========================================================================== */
+.maho-admin-panel.light-theme {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Header & Nav */
+.maho-admin-panel.light-theme header {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04) !important;
+}
+
+.maho-admin-panel.light-theme nav {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+.maho-admin-panel.light-theme nav button {
+  color: #64748b !important;
+}
+
+.maho-admin-panel.light-theme nav button:hover {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+.maho-admin-panel.light-theme nav button.border-b-2,
+.maho-admin-panel.light-theme nav button.text-white,
+.maho-admin-panel.light-theme nav button.border-\[\#d7df22\] {
+  color: #0f172a !important;
+  border-color: #84cc16 !important;
+  font-weight: 700 !important;
+}
+
+/* Main Viewport */
+.maho-admin-panel.light-theme main {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* All Dark Box Containers -> Clean Crisp White Cards with Soft Shadow */
+.maho-admin-panel.light-theme .bg-\[\#1c1c1c\],
+.maho-admin-panel.light-theme .bg-\[\#1a1a1a\],
+.maho-admin-panel.light-theme .bg-\[\#1f1f1f\],
+.maho-admin-panel.light-theme .bg-\[\#202020\],
+.maho-admin-panel.light-theme .bg-\[\#181818\],
+.maho-admin-panel.light-theme .bg-\[\#141414\],
+.maho-admin-panel.light-theme .bg-\[\#222\],
+.maho-admin-panel.light-theme .bg-\[\#222222\],
+.maho-admin-panel.light-theme .bg-\[\#121212\],
+.maho-admin-panel.light-theme .bg-\[\#0c0c0c\],
+.maho-admin-panel.light-theme .bg-\[\#0f0f0f\],
+.maho-admin-panel.light-theme .bg-\[\#0a0a0a\] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Subtle Secondary Backgrounds (chips, pills, query rows, range selector box) */
+.maho-admin-panel.light-theme .bg-\[\#161616\],
+.maho-admin-panel.light-theme .bg-\[\#242424\],
+.maho-admin-panel.light-theme .bg-\[\#262626\],
+.maho-admin-panel.light-theme .bg-\[\#282828\],
+.maho-admin-panel.light-theme .bg-\[\#2e2e2e\] {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Chart Bars */
+.maho-admin-panel.light-theme .bg-\[\#292929\] {
+  background-color: #e2e8f0 !important;
+}
+.maho-admin-panel.light-theme .bg-\[\#292929\]:hover,
+.maho-admin-panel.light-theme .group:hover .bg-\[\#292929\] {
+  background-color: #84cc16 !important;
+}
+
+/* Form Controls & Inputs */
+.maho-admin-panel.light-theme input,
+.maho-admin-panel.light-theme select,
+.maho-admin-panel.light-theme textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.maho-admin-panel.light-theme input::placeholder,
+.maho-admin-panel.light-theme textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.maho-admin-panel.light-theme input:focus,
+.maho-admin-panel.light-theme select:focus,
+.maho-admin-panel.light-theme textarea:focus {
+  border-color: #84cc16 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.2) !important;
+}
+
+/* Top Search Bar & Keyboard Shortcut Badge */
+.maho-admin-panel.light-theme header input {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+.maho-admin-panel.light-theme header input:focus {
+  background-color: #ffffff !important;
+}
+.maho-admin-panel.light-theme header span.bg-\[\#292929\] {
+  background-color: #e2e8f0 !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Table Headers & Rows */
+.maho-admin-panel.light-theme thead,
+.maho-admin-panel.light-theme thead tr,
+.maho-admin-panel.light-theme thead th,
+.maho-admin-panel.light-theme th {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  font-weight: 600 !important;
+}
+
+.maho-admin-panel.light-theme tbody tr {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.maho-admin-panel.light-theme tbody tr:hover,
+.maho-admin-panel.light-theme tr:hover td {
+  background-color: #f8fafc !important;
+}
+
+.maho-admin-panel.light-theme td {
+  color: #1e293b !important;
+  border-color: #f1f5f9 !important;
+}
+
+.maho-admin-panel.light-theme .divide-\[\#242424\] > * + * {
+  border-color: #f1f5f9 !important;
+}
+
+/* All Hex Borders */
+.maho-admin-panel.light-theme .border-\[\#242424\],
+.maho-admin-panel.light-theme .border-\[\#2a2a2a\],
+.maho-admin-panel.light-theme .border-\[\#262626\],
+.maho-admin-panel.light-theme .border-\[\#282828\],
+.maho-admin-panel.light-theme .border-\[\#2e2e2e\],
+.maho-admin-panel.light-theme .border-\[\#333\],
+.maho-admin-panel.light-theme .border-\[\#383838\],
+.maho-admin-panel.light-theme .border-\[\#3a3a3a\] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Dividers */
+.maho-admin-panel.light-theme .bg-\[\#2e2e2e\],
+.maho-admin-panel.light-theme .bg-\[\#333\] {
+  background-color: #e2e8f0 !important;
+}
+
+/* Text Colors */
+.maho-admin-panel.light-theme .text-white,
+.maho-admin-panel.light-theme .text-\[\#f2f2f2\],
+.maho-admin-panel.light-theme .text-\[\#f0f0f0\],
+.maho-admin-panel.light-theme .text-\[\#ececec\] {
+  color: #0f172a !important;
+}
+
+.maho-admin-panel.light-theme .text-\[\#aaa\],
+.maho-admin-panel.light-theme .text-\[\#a0a0a0\],
+.maho-admin-panel.light-theme .text-\[\#888\],
+.maho-admin-panel.light-theme .text-\[\#777\],
+.maho-admin-panel.light-theme .text-\[\#666\] {
+  color: #64748b !important;
+}
+
+.maho-admin-panel.light-theme .text-\[\#e0e0e0\],
+.maho-admin-panel.light-theme .text-\[\#ddd\] {
+  color: #1e293b !important;
+}
+
+/* Readable Green/Olive Accent for Light Theme */
+.maho-admin-panel.light-theme .text-\[\#d7df22\] {
+  color: #4d7c0f !important;
+}
+
+/* Keep primary action buttons vibrant */
+.maho-admin-panel.light-theme button.bg-\[\#d7df22\],
+.maho-admin-panel.light-theme .bg-\[\#d7df22\] {
+  background-color: #d7df22 !important;
+  color: #121212 !important;
+}
+
+/* Hover Backgrounds */
+.maho-admin-panel.light-theme .hover\:bg-\[\#202020\]:hover,
+.maho-admin-panel.light-theme .hover\:bg-\[\#242424\]:hover,
+.maho-admin-panel.light-theme .hover\:bg-\[\#2a2a2a\]:hover,
+.maho-admin-panel.light-theme .hover\:bg-\[\#1f1f1f\]:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Badge Pills */
+.maho-admin-panel.light-theme .bg-\[\#2a2a2a\] {
+  background-color: #f1f5f9 !important;
+  color: #4d7c0f !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.maho-admin-panel.light-theme .bg-\[\#1d2b1f\] {
+  background-color: #dcfce7 !important;
+  color: #15803d !important;
+  border-color: #86efac !important;
+}
+
+.maho-admin-panel.light-theme .bg-\[\#1e2a38\] {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+}
+
+/* Modal and Slide-over Overlays */
+.maho-admin-panel.light-theme .bg-black\/80,
+.maho-admin-panel.light-theme .bg-black\/70 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+/* Modal Windows & Sheets */
+.maho-admin-panel.light-theme .fixed .bg-\[\#181818\],
+.maho-admin-panel.light-theme .fixed .bg-\[\#1a1a1a\],
+.maho-admin-panel.light-theme .fixed .bg-\[\#1c1c1c\] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Tooltips */
+.maho-admin-panel.light-theme .group-hover\:opacity-100 {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #334155 !important;
+}
+
 
 
 

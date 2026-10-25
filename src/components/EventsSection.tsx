@@ -1,11 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EVENTS_DATA } from '../data/events';
+import { getStoredEvents, EVENTS_CHANGED_EVENT } from '../utils/eventsManager';
 import { EventItem } from '../types';
 import { Calendar, MapPin, Clock, Users, Sparkles, CheckCircle2, X } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
+import { BrandClientsSection } from './BrandClientsSection';
 
 export const EventsSection: React.FC = () => {
+  const [eventsList, setEventsList] = useState<EventItem[]>(() => {
+    return typeof window !== 'undefined' ? getStoredEvents() : EVENTS_DATA;
+  });
+
+  useEffect(() => {
+    const handleSync = () => {
+      setEventsList(getStoredEvents());
+    };
+    window.addEventListener(EVENTS_CHANGED_EVENT, handleSync);
+    return () => window.removeEventListener(EVENTS_CHANGED_EVENT, handleSync);
+  }, []);
+
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [rsvpSuccess, setRsvpSuccess] = useState(false);
   const [attendeeName, setAttendeeName] = useState('');
@@ -24,8 +38,11 @@ export const EventsSection: React.FC = () => {
   };
 
   return (
-    <section id="events" className="py-24 bg-[#FFFDFB] text-stone-900 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="events" className="bg-[#FFFDFB] text-stone-900 relative">
+      {/* Brand Clients Section with interactive sliding card effect */}
+      <BrandClientsSection />
+
+      <div className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <motion.div
@@ -66,7 +83,7 @@ export const EventsSection: React.FC = () => {
 
         {/* Events Cards Grid */}
         <div className="mt-16 grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {EVENTS_DATA.map((event, idx) => (
+          {eventsList.map((event, idx) => (
             <motion.div
               key={event.id}
               initial={{ opacity: 0, y: 30 }}

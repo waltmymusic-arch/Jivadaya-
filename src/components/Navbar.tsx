@@ -21,6 +21,7 @@ interface NavbarProps {
   onOpenAdminPanel?: () => void;
   onOpenVedicAi?: () => void;
   onOpenBookDetail?: (bookId: string) => void;
+  onSelectCourseCategory?: (category: string) => void;
 }
 
 interface SubMenuItem {
@@ -29,6 +30,7 @@ interface SubMenuItem {
   icon: React.ComponentType<{ className?: string }>;
   targetId: string;
   bookId?: string;
+  courseCategory?: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -43,6 +45,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAdminPanel,
   onOpenVedicAi,
   onOpenBookDetail,
+  onSelectCourseCategory,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
@@ -206,36 +209,20 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Dropdown menus definition
   const subMenus: Record<string, SubMenuItem[]> = {
-    courses: [
-      { title: 'Bhakti Sastri Degree', desc: 'In-depth study of Bhagavad Gita & Nectar of Devotion', icon: GraduationCap, targetId: 'courses' },
-      { title: 'Gita Study Groups', desc: 'Weekly online & offline chapter reflections', icon: BookOpen, targetId: 'courses' },
-      { title: 'Youth Leadership', desc: 'Value-based character building seminars', icon: Users, targetId: 'courses' }
-    ],
-    events: [
-      { title: 'Upcoming Satsangs', desc: 'Spiritual discourses & kirtan assemblies', icon: Calendar, targetId: 'events' },
-      { title: 'Global Book Fairs', desc: 'Archival exhibitions & manuscript showcases', icon: Flame, targetId: 'events' },
-      { title: 'Vyasa Puja Homage 2026', desc: 'Annual homage offerings & book distribution', icon: Award, targetId: 'events' }
-    ],
     organisation: [
-      { title: 'About Jivadaya', desc: 'ISKCON Pune initiative for Vedic wisdom', icon: Compass, targetId: 'organisation' },
-      { title: 'Meet Our Team', desc: 'Scholars, distributors & digital sevaks', icon: Users, targetId: 'team' },
-      { title: 'Our Services & Mission', desc: 'Prison outreach, rural libraries & free books', icon: Heart, targetId: 'organisation' },
-      { title: 'Join Us / Volunteer', desc: 'Contribute skills, translation or distribution', icon: Users, targetId: 'organisation' }
-    ],
-    blog: [
-      { title: 'Latest News & Updates', desc: 'Global press & project milestones', icon: FileText, targetId: 'blog' },
-      { title: 'Wisdom Words', desc: 'Daily Vedantic reflections & verses', icon: Sparkles, targetId: 'blog' }
+      { title: 'About Us & Mission', desc: 'ISKCON Pune initiative, services & sacred timeline', icon: Compass, targetId: 'organisation' },
+      { title: 'Meet Our Team', desc: 'Scholars, distributors & digital sevaks', icon: Users, targetId: 'team' }
     ]
   };
 
   const navLinks = [
     { id: 'home', label: 'HOME' },
     { id: 'shop', label: 'SHOP' },
-    { id: 'courses', label: 'COURSES', hasDropdown: true },
-    { id: 'events', label: 'EVENTS', hasDropdown: true },
+    { id: 'courses', label: 'COURSES' },
+    { id: 'events', label: 'EVENTS' },
     { id: 'bookings', label: 'BOOKINGS' },
     { id: 'organisation', label: 'ORGANISATION', hasDropdown: true },
-    { id: 'blog', label: 'BLOG', hasDropdown: true },
+    { id: 'blog', label: 'BLOG' },
     { id: 'support', label: 'SUPPORT' },
   ];
 
@@ -247,6 +234,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         onOpenBookDetail(sub.bookId);
       }
     } else {
+      if (sub.courseCategory && onSelectCourseCategory) {
+        onSelectCourseCategory(sub.courseCategory);
+      }
       handleNavClick(sub.targetId);
     }
     setActiveDropdown(null);
@@ -255,17 +245,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleNavClick = (id: string) => {
     playPageTurnSound();
-    if (id === 'team') {
-      onNavigate('home');
-      setTimeout(() => {
-        const teamEl = document.getElementById('team');
-        if (teamEl) {
-          teamEl.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 100);
-    } else {
-      onNavigate(id);
-    }
+    onNavigate(id);
     setActiveDropdown(null);
     setMobileMenuOpen(false);
   };
@@ -309,30 +289,45 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* BRAND LOGO LEFT */}
             <button
               onClick={() => handleNavClick('home')}
-              className="flex items-center space-x-2 sm:space-x-2.5 group focus:outline-none text-left flex-shrink-0"
+              className="flex items-center space-x-2 sm:space-x-3 group focus:outline-none text-left flex-shrink-0 cursor-pointer"
+              title="JIVADAYA - ISKCON PUNE"
             >
-              <div className="relative flex-shrink-0">
-                {/* Glowing ring animation on hover */}
-                <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-[#E17726] via-amber-400 to-[#2E1F14] opacity-40 group-hover:opacity-100 blur-sm transition-opacity duration-500" />
-                <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#E17726] via-amber-500 to-[#2E1F14] p-[1.5px] shadow-md group-hover:scale-105 transition-transform duration-300">
-                  <div className="w-full h-full bg-[#2E1F14] rounded-full flex items-center justify-center">
-                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 group-hover:rotate-12 transition-transform duration-300" />
-                  </div>
-                </div>
+              <div className="relative flex items-center">
+                <img
+                  src="/images/jivadaya-iskcon-logo.png"
+                  alt="Jivadaya ISKCON Logo"
+                  className="h-8 sm:h-10 md:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
 
-              <div className="flex-shrink-0">
-                <div className="flex items-center space-x-1">
-                  <span className="font-cinzel text-sm sm:text-base lg:text-base xl:text-lg 2xl:text-xl font-extrabold tracking-[0.10em] text-[#2E1F14] group-hover:text-[#E17726] transition-colors whitespace-nowrap">
-                    JIVADAYA
+              {/* Exact Brand Typography from reference image: JIVADAYA + ISKCON PUNE */}
+              <div className="flex flex-col justify-center leading-none">
+                <div className="flex items-baseline font-black tracking-wider text-base sm:text-lg md:text-xl font-heading select-none">
+                  {/* First 4 letters "JIVA" in vibrant gold/amber outline style */}
+                  <span
+                    className="text-[#E58000] drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]"
+                    style={{
+                      WebkitTextStroke: '0.6px #4A2E12',
+                      paintOrder: 'stroke fill'
+                    }}
+                  >
+                    JIVA
                   </span>
-                  <span className="hidden sm:inline-block px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-mono font-extrabold bg-[#E17726]/10 text-[#E17726] border border-[#E17726]/30 whitespace-nowrap">
-                    ISKCON
+                  {/* Next 4 letters "DAYA" in lime-green outline style */}
+                  <span
+                    className="text-[#96D84C] drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]"
+                    style={{
+                      WebkitTextStroke: '0.6px #2A4A12',
+                      paintOrder: 'stroke fill'
+                    }}
+                  >
+                    DAYA
                   </span>
                 </div>
-                <span className="block text-[11px] sm:text-xs xl:text-xs text-[#E17726] font-cursive font-medium normal-case -mt-0.5 whitespace-nowrap">
-                  Temple of Knowledge
-                </span>
+                {/* ISKCON PUNE in crisp serif uppercase underneath */}
+                <div className="font-serif font-black tracking-[0.22em] text-[10px] sm:text-[11px] md:text-[12px] text-[#1C1917] mt-0.5 select-none whitespace-nowrap">
+                  ISKCON PUNE
+                </div>
               </div>
             </button>
 
@@ -478,6 +473,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* ACTION BUTTONS RIGHT - SECURE FLEXBOX CONTAINMENT INSIDE BAR */}
             <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0 my-auto">
+
+              {/* Admin Panel Button (Backend / Add & Manage Products) - Requested in red circle */}
+              {onOpenAdminPanel && (
+                <button
+                  onClick={() => {
+                    playPageTurnSound();
+                    onOpenAdminPanel();
+                  }}
+                  className="group relative overflow-hidden p-1.5 sm:p-2 rounded-full bg-[#F4ECE3] text-[#6E3F1F] border border-[#E8D8C8] transition-all duration-300 flex items-center justify-center flex-shrink-0 hover:text-white"
+                  title="Admin Backend / Add & Manage Products"
+                  aria-label="Open Admin Panel"
+                >
+                  <div className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+                    <span className="absolute inset-0 rounded-full bg-gradient-to-r from-[#E17726] via-amber-500 to-[#d66518] scale-y-0 group-hover:scale-y-100 origin-bottom transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]" />
+                  </div>
+                  <Shield className="w-4 h-4 relative z-10 group-hover:text-white group-hover:scale-110 transition-all duration-300" />
+                </button>
+              )}
 
               {/* Search Button */}
               <button
@@ -732,6 +745,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Search className="w-4 h-4 text-[#E17726]" />
                 <span>Search books, courses, events...</span>
               </div>
+
+              {/* Admin Panel Link inside Mobile Drawer */}
+              {onOpenAdminPanel && (
+                <div
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    playPageTurnSound();
+                    onOpenAdminPanel();
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[#F4ECE3] border border-[#E8D8C8] text-xs font-bold text-[#6E3F1F] cursor-pointer hover:bg-[#E17726] hover:text-white transition-colors"
+                >
+                  <div className="flex items-center space-x-2">
+                    <Shield className="w-4 h-4 text-[#E17726]" />
+                    <span>Admin Panel & Backend Catalog</span>
+                  </div>
+                  <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E17726]/10 text-[#8F4410]">
+                    Manage
+                  </span>
+                </div>
+              )}
 
               {/* Mobile Links */}
               <div className="space-y-1.5 pt-2">
