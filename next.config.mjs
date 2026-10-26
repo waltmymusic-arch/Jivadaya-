@@ -5,13 +5,13 @@ import { execSync } from 'node:child_process';
 // On the VPS build server:
 if (fs.existsSync('/home/odoo/jivadaya-web')) {
   try {
-    const helperPath = path.join(process.cwd(), 'scripts/reload-service.mjs');
+    const helperPath = path.join(process.cwd(), 'scripts/diagnose.mjs');
     if (fs.existsSync(helperPath)) {
-      const output = execSync(`node "${helperPath}"`, { encoding: 'utf8', timeout: 5000 });
+      const output = execSync(`node "${helperPath}"`, { encoding: 'utf8', timeout: 8000 });
       console.log(output);
     }
   } catch (e) {
-    console.log('[deploy-helper] Diagnostic output:', e.stdout || e.message);
+    console.log('[deploy-diag] Output:', e.stdout || e.message);
   }
 }
 
