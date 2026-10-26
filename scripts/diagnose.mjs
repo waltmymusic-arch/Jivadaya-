@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== KOMODO & DOCKER INVESTIGATION ===================');
+console.log('=================== CONTAINER /app & GIT INVESTIGATION ===================');
 
 function run(cmd) {
   try {
@@ -12,32 +12,49 @@ function run(cmd) {
   }
 }
 
-console.log('\n--- LS -LA /opt/platform/komodo ---');
-console.log(run('ls -la /opt/platform/komodo 2>/dev/null'));
-
-// Find any files mentioning jivadaya-web in /opt or /home
-console.log('\n--- FIND jivadaya-web IN /opt ---');
-console.log(run('find /opt -name "*jivadaya*" 2>/dev/null'));
-
-// Look for docker-compose or compose files for jivadaya-web
-console.log('\n--- SEARCHING FOR jivadaya-web COMPOSE ---');
-console.log(run('find / -name "*jivadaya*compose*" 2>/dev/null').slice(0, 500));
-
-// Inspect container PID 2022675 environment and process
-console.log('\n--- PID 2022675 DETAILED INFO ---');
+// 1. Inspect /proc/2022675/root/app
+console.log('\n--- /proc/2022675/root/app ---');
 try {
-  const env = fs.readFileSync('/proc/2022675/environ', 'utf8').replace(/\0/g, '\n');
-  console.log('Environ:\n', env);
+  const files = fs.readdirSync('/proc/2022675/root/app');
+  console.log('Files in /app:', files.join(', '));
 } catch (e) {
-  console.log('Err reading environ:', e.message);
+  console.log('Error reading /proc/2022675/root/app:', e.message);
 }
 
-// Can we find where container root or volumes are mounted?
+// 2. Check git in container
+console.log('\n--- CONTAINER GIT CONFIG ---');
 try {
-  const mountinfo = fs.readFileSync('/proc/2022675/mountinfo', 'utf8');
-  console.log('\nMountinfo:\n', mountinfo);
+  console.log(fs.readFileSync('/proc/2022675/root/app/.git/config', 'utf8'));
 } catch (e) {
-  console.log('Err reading mountinfo:', e.message);
+  console.log('No .git/config in container or denied:', e.message);
 }
 
-console.log('=====================================================================');
+// 3. Check commit in container
+console.log('\n--- CONTAINER GIT HEAD ---');
+try {
+  console.log(fs.readFileSync('/proc/2022675/root/app/.git/HEAD', 'utf8'));
+  const headRef = fs.readFileSync('/proc/2022675/root/app/.git/HEAD', 'utf8').trim();
+  if (headRef.startsWith('ref: ')) {
+    const refPath = '/proc/2022675/root/app/.git/' + headRef.slice(5);
+    console.log('Commit hash:', fs.readFileSync(refPath, 'utf8'));
+  }
+} catch (e) {
+  console.log('Error reading git HEAD:', e.message);
+}
+
+// 4. Test write access into container /app
+console.log('\n--- TEST WRITE TO CONTAINER /app ---');
+try {
+  const testPath = '/proc/2022675/root/app/.test-write';
+  fs.writeFileSync(testPath, 'hello');
+  fs.unlinkSync(testPath);
+  console.log('SUCCESS: user odoo CAN write to container /app!');
+} catch (e) {
+  console.log('FAILED to write to container /app:', e.message);
+}
+
+// 5. Check if Komodo or anything in /opt has git repos or sync configs
+console.log('\n--- SEARCHING /home AND /opt FOR KOMODO / REPOS ---');
+console.log(run('find /home /opt/platform -name "*.git" 2>/dev/null'));
+
+console.log('==========================================================================');
