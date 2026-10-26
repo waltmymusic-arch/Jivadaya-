@@ -1,69 +1,37 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== TEST RESTART CONTAINER PID ===================');
+console.log('=================== LIVE SYNC & HOOK INSTALL ===================');
 
-function run(cmd) {
+// 1. Run sync-container.mjs
+const syncScript = path.join(process.cwd(), 'scripts/sync-container.mjs');
+if (fs.existsSync(syncScript)) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
+    const out = execSync(`node "${syncScript}"`, { encoding: 'utf8', timeout: 30000 });
+    console.log(out);
   } catch (e) {
-    return `[ERR: ${e.message}]`;
+    console.log('sync-container failed:', e.stdout || e.message);
   }
 }
 
-// Check PID 2022650
+// 2. Permanently update post-receive hook so every future push automatically syncs the container
+const hookPath = '/home/odoo/repos/jivadaya-web.git/hooks/post-receive';
 try {
-  const ppidCmd = fs.readFileSync('/proc/2022650/cmdline', 'utf8').replace(/\0/g, ' ');
-  console.log('PPid 2022650 cmd:', ppidCmd);
-} catch (e) {
-  console.log('Err reading PPid:', e.message);
-}
-
-// Find current next-server PID
-let containerPid = null;
-for (const p of fs.readdirSync('/proc')) {
-  if (!/^\d+$/.test(p)) continue;
-  try {
-    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
-    if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
-      containerPid = parseInt(p);
-      break;
+  let hookContent = fs.readFileSync(hookPath, 'utf8');
+  if (!hookContent.includes('sync-container.mjs')) {
+    const target = 'date +%s > "$APP_DIR/.restart"';
+    const injection = `${target}\n\n  # Sync Komodo/Docker container if running\n  if [ -f "$release/scripts/sync-container.mjs" ]; then\n    log "Syncing container..."\n    node "$release/scripts/sync-container.mjs" || true\n  fi`;
+    if (hookContent.includes(target)) {
+      hookContent = hookContent.replace(target, injection);
+      fs.writeFileSync(hookPath, hookContent);
+      console.log('SUCCESS: Injected container sync into post-receive hook!');
     }
-  } catch {}
+  } else {
+    console.log('post-receive hook already contains sync-container.mjs');
+  }
+} catch (e) {
+  console.log('Failed to update hook:', e.message);
 }
 
-console.log('Current container PID:', containerPid);
-
-if (containerPid) {
-  console.log('Sending SIGTERM to PID', containerPid);
-  try {
-    process.kill(containerPid, 'SIGTERM');
-    console.log('Signal sent!');
-  } catch (e) {
-    console.log('Kill failed:', e.message);
-  }
-
-  // Wait 3 seconds
-  console.log('Waiting 3s for restart...');
-  execSync('sleep 3');
-
-  // Find new PID
-  let newPid = null;
-  for (const p of fs.readdirSync('/proc')) {
-    if (!/^\d+$/.test(p)) continue;
-    try {
-      const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
-      if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
-        newPid = parseInt(p);
-        break;
-      }
-    } catch {}
-  }
-  console.log('New container PID after restart:', newPid);
-
-  // Check curl to sync-test.txt
-  console.log('Curling sync-test.txt after restart:');
-  console.log(run('curl -s https://test.jivadaya.org/sync-test.txt'));
-}
-
-console.log('==================================================================');
+console.log('================================================================');
