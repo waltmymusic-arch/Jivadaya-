@@ -1,18 +1,23 @@
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
 
-console.log('=================== CONTAINER APP PERMISSIONS ===================');
+console.log('=================== TEST WRITE TO .next & public ===================');
 
-function run(cmd) {
-  try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]`;
-  }
+try {
+  const p1 = '/proc/2022675/root/app/.next/write_test.txt';
+  fs.writeFileSync(p1, 'test-next');
+  console.log('SUCCESS: Wrote to container .next!');
+  fs.unlinkSync(p1);
+} catch (e) {
+  console.log('FAILED to write to .next:', e.message);
 }
 
-console.log(run('ls -ld /proc/2022675/root/app'));
-console.log(run('ls -la /proc/2022675/root/app'));
-console.log(run('ls -ld /proc/2022675/root/app/.next'));
+try {
+  const p2 = '/proc/2022675/root/app/public/write_test.txt';
+  fs.writeFileSync(p2, 'test-public');
+  console.log('SUCCESS: Wrote to container public!');
+  fs.unlinkSync(p2);
+} catch (e) {
+  console.log('FAILED to write to public:', e.message);
+}
 
-console.log('================================================================');
+console.log('====================================================================');
