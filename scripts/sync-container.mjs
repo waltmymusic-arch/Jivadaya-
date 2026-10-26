@@ -13,7 +13,12 @@ function run(cmd) {
 }
 
 // 1. Identify source release
-const releaseDir = process.cwd();
+let releaseDir = process.cwd();
+if (!fs.existsSync(path.join(releaseDir, '.next'))) {
+  if (fs.existsSync('/home/odoo/jivadaya-web/current/.next')) {
+    releaseDir = '/home/odoo/jivadaya-web/current';
+  }
+}
 console.log('[sync] Source release directory:', releaseDir);
 
 // 2. Find container Next.js PID
@@ -41,8 +46,7 @@ if (!containerPid) {
   if (fs.existsSync(srcPublic)) {
     console.log(`[sync] Copying public assets from ${srcPublic} to ${dstPublic}...`);
     try {
-      // Use cp -aT or fs.cpSync
-      execSync(`cp -rT "${srcPublic}" "${dstPublic}"`, { stdio: 'inherit' });
+      execSync(`cp -rT "${srcPublic}" "${dstPublic}"`);
       console.log('[sync] Public assets copied successfully.');
     } catch (e) {
       console.log('[sync] cp failed, trying fs.cpSync:', e.message);
@@ -56,8 +60,7 @@ if (!containerPid) {
   if (fs.existsSync(srcNext)) {
     console.log(`[sync] Copying .next build from ${srcNext} to ${dstNext}...`);
     try {
-      // Clean old static / cache and copy fresh
-      execSync(`rm -rf "${dstNext}"/* && cp -rT "${srcNext}" "${dstNext}"`, { stdio: 'inherit' });
+      execSync(`rm -rf "${dstNext}"/* && cp -rT "${srcNext}" "${dstNext}"`);
       console.log('[sync] .next build copied successfully.');
     } catch (e) {
       console.log('[sync] cp failed, trying fs.cpSync:', e.message);
