@@ -131,9 +131,24 @@ export default function App() {
     }
   };
 
-  // Page view navigation
+  // Page view navigation & URL hash sync
+  useEffect(() => {
+    const handleHash = () => {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (hash) {
+        setActiveSection(hash);
+      }
+    };
+    handleHash();
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, []);
+
   const handleNavigate = (sectionId: string) => {
     setActiveSection(sectionId);
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', sectionId === 'home' ? '/' : `#${sectionId}`);
+    }
     scrollToTop();
   };
 
