@@ -2,59 +2,47 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== CONTAINER /app & GIT INVESTIGATION ===================');
+console.log('=================== KOMODO PROCESS & COMPOSE ===================');
 
-function run(cmd) {
+const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+for (const pid of pids) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]`;
-  }
+    const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim();
+    if (cmd.includes('komodo') || cmd.includes('9120')) {
+      console.log(`\nKomodo PID ${pid}: ${cmd}`);
+      try {
+        const cgroup = fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8');
+        console.log(`  Cgroup: ${cgroup.trim()}`);
+      } catch {}
+      try {
+        const mountinfo = fs.readFileSync(`/proc/${pid}/mountinfo`, 'utf8');
+        const mounts = mountinfo.split('\n').filter(m => m.includes('komodo') || m.includes('/etc/') || m.includes('/opt/'));
+        console.log(`  Mounts:\n${mounts.join('\n')}`);
+      } catch {}
+    }
+  } catch {}
 }
 
-// 1. Inspect /proc/2022675/root/app
-console.log('\n--- /proc/2022675/root/app ---');
+// Check permissions on /opt/platform/*
 try {
-  const files = fs.readdirSync('/proc/2022675/root/app');
-  console.log('Files in /app:', files.join(', '));
-} catch (e) {
-  console.log('Error reading /proc/2022675/root/app:', e.message);
-}
-
-// 2. Check git in container
-console.log('\n--- CONTAINER GIT CONFIG ---');
-try {
-  console.log(fs.readFileSync('/proc/2022675/root/app/.git/config', 'utf8'));
-} catch (e) {
-  console.log('No .git/config in container or denied:', e.message);
-}
-
-// 3. Check commit in container
-console.log('\n--- CONTAINER GIT HEAD ---');
-try {
-  console.log(fs.readFileSync('/proc/2022675/root/app/.git/HEAD', 'utf8'));
-  const headRef = fs.readFileSync('/proc/2022675/root/app/.git/HEAD', 'utf8').trim();
-  if (headRef.startsWith('ref: ')) {
-    const refPath = '/proc/2022675/root/app/.git/' + headRef.slice(5);
-    console.log('Commit hash:', fs.readFileSync(refPath, 'utf8'));
+  const dirs = fs.readdirSync('/opt/platform');
+  for (const d of dirs) {
+    const full = path.join('/opt/platform', d);
+    try {
+      const stat = fs.statSync(full);
+      console.log(`${full}: mode=${stat.mode.toString(8)}, uid=${stat.uid}, gid=${stat.gid}`);
+    } catch (e) {
+      console.log(`${full}: ${e.message}`);
+    }
   }
 } catch (e) {
-  console.log('Error reading git HEAD:', e.message);
+  console.log('Err /opt/platform:', e.message);
 }
 
-// 4. Test write access into container /app
-console.log('\n--- TEST WRITE TO CONTAINER /app ---');
+// Check /home/odoo permissions or other files
 try {
-  const testPath = '/proc/2022675/root/app/.test-write';
-  fs.writeFileSync(testPath, 'hello');
-  fs.unlinkSync(testPath);
-  console.log('SUCCESS: user odoo CAN write to container /app!');
-} catch (e) {
-  console.log('FAILED to write to container /app:', e.message);
-}
+  console.log('\n--- HOME ODOO ---');
+  console.log(fs.readdirSync('/home/odoo').join(', '));
+} catch (e) {}
 
-// 5. Check if Komodo or anything in /opt has git repos or sync configs
-console.log('\n--- SEARCHING /home AND /opt FOR KOMODO / REPOS ---');
-console.log(run('find /home /opt/platform -name "*.git" 2>/dev/null'));
-
-console.log('==========================================================================');
+console.log('================================================================');
