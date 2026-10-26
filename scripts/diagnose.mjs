@@ -1,20 +1,11 @@
 import fs from 'node:fs';
 
-console.log('=================== CONTAINER PROCESS DETAILS ===================');
+console.log('=================== READ POST-RECEIVE HOOK ===================');
 
 try {
-  console.log('--- package.json in container ---');
-  console.log(fs.readFileSync('/proc/2022675/root/app/package.json', 'utf8'));
+  console.log(fs.readFileSync('/home/odoo/repos/jivadaya-web.git/hooks/post-receive', 'utf8'));
 } catch (e) {
-  console.log('Err package.json:', e.message);
+  console.log('Err post-receive:', e.message);
 }
 
-try {
-  console.log('--- /proc/2022675/status ---');
-  const status = fs.readFileSync('/proc/2022675/status', 'utf8');
-  console.log(status.split('\n').filter(l => l.startsWith('Name:') || l.startsWith('PPid:') || l.startsWith('Uid:') || l.startsWith('Gid:')).join('\n'));
-} catch (e) {
-  console.log('Err status:', e.message);
-}
-
-console.log('=================================================================');
+console.log('==============================================================');
