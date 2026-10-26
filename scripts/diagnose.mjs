@@ -1,8 +1,7 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== TEST LIVE CONTAINER STATIC FILE ===================');
+console.log('=================== TEST RESTART CONTAINER PID ===================');
 
 function run(cmd) {
   try {
@@ -12,37 +11,59 @@ function run(cmd) {
   }
 }
 
-// 1. Find container Next.js PID
+// Check PID 2022650
+try {
+  const ppidCmd = fs.readFileSync('/proc/2022650/cmdline', 'utf8').replace(/\0/g, ' ');
+  console.log('PPid 2022650 cmd:', ppidCmd);
+} catch (e) {
+  console.log('Err reading PPid:', e.message);
+}
+
+// Find current next-server PID
 let containerPid = null;
-const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
-for (const pid of pids) {
+for (const p of fs.readdirSync('/proc')) {
+  if (!/^\d+$/.test(p)) continue;
   try {
-    const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8');
-    if (cmd.includes('next-server') && fs.existsSync(`/proc/${pid}/root/app/public`)) {
-      containerPid = pid;
+    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
+    if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
+      containerPid = parseInt(p);
       break;
     }
   } catch {}
 }
 
-console.log('Container PID found:', containerPid);
+console.log('Current container PID:', containerPid);
 
 if (containerPid) {
-  const markerContent = `live-sync-test-${Date.now()}`;
-  const targetPath = `/proc/${containerPid}/root/app/public/sync-test.txt`;
+  console.log('Sending SIGTERM to PID', containerPid);
   try {
-    fs.writeFileSync(targetPath, markerContent);
-    console.log(`Wrote "${markerContent}" to ${targetPath}`);
-
-    // Test external curl to https://test.jivadaya.org/sync-test.txt
-    const extRes = run('curl -s https://test.jivadaya.org/sync-test.txt');
-    console.log('External curl result:', extRes);
-    if (extRes === markerContent) {
-      console.log('🎉 BINGO! https://test.jivadaya.org SERVED THE FILE DIRECTLY FROM THE CONTAINER!');
-    }
+    process.kill(containerPid, 'SIGTERM');
+    console.log('Signal sent!');
   } catch (e) {
-    console.log('Error writing marker:', e.message);
+    console.log('Kill failed:', e.message);
   }
+
+  // Wait 3 seconds
+  console.log('Waiting 3s for restart...');
+  execSync('sleep 3');
+
+  // Find new PID
+  let newPid = null;
+  for (const p of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(p)) continue;
+    try {
+      const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
+      if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
+        newPid = parseInt(p);
+        break;
+      }
+    } catch {}
+  }
+  console.log('New container PID after restart:', newPid);
+
+  // Check curl to sync-test.txt
+  console.log('Curling sync-test.txt after restart:');
+  console.log(run('curl -s https://test.jivadaya.org/sync-test.txt'));
 }
 
-console.log('========================================================================');
+console.log('==================================================================');
