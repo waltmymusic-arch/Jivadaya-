@@ -2,47 +2,38 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== KOMODO PROCESS & COMPOSE ===================');
+console.log('=================== SCRIPTS & HOST ===================');
 
-const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
-for (const pid of pids) {
+function run(cmd) {
   try {
-    const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim();
-    if (cmd.includes('komodo') || cmd.includes('9120')) {
-      console.log(`\nKomodo PID ${pid}: ${cmd}`);
-      try {
-        const cgroup = fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8');
-        console.log(`  Cgroup: ${cgroup.trim()}`);
-      } catch {}
-      try {
-        const mountinfo = fs.readFileSync(`/proc/${pid}/mountinfo`, 'utf8');
-        const mounts = mountinfo.split('\n').filter(m => m.includes('komodo') || m.includes('/etc/') || m.includes('/opt/'));
-        console.log(`  Mounts:\n${mounts.join('\n')}`);
-      } catch {}
-    }
-  } catch {}
-}
-
-// Check permissions on /opt/platform/*
-try {
-  const dirs = fs.readdirSync('/opt/platform');
-  for (const d of dirs) {
-    const full = path.join('/opt/platform', d);
-    try {
-      const stat = fs.statSync(full);
-      console.log(`${full}: mode=${stat.mode.toString(8)}, uid=${stat.uid}, gid=${stat.gid}`);
-    } catch (e) {
-      console.log(`${full}: ${e.message}`);
-    }
+    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
+  } catch (e) {
+    return `[ERR: ${e.message}]`;
   }
-} catch (e) {
-  console.log('Err /opt/platform:', e.message);
 }
 
-// Check /home/odoo permissions or other files
+console.log('\n--- /opt/platform/scripts ---');
+console.log(run('ls -la /opt/platform/scripts 2>/dev/null'));
+
+console.log('\n--- /opt/platform/host ---');
+console.log(run('ls -la /opt/platform/host 2>/dev/null'));
+
+// Read any scripts in /opt/platform/scripts
 try {
-  console.log('\n--- HOME ODOO ---');
-  console.log(fs.readdirSync('/home/odoo').join(', '));
+  const dir = '/opt/platform/scripts';
+  for (const f of fs.readdirSync(dir)) {
+    console.log(`\n=== Script: ${f} ===`);
+    console.log(fs.readFileSync(path.join(dir, f), 'utf8'));
+  }
 } catch (e) {}
 
-console.log('================================================================');
+// Check .bash_history in /home/odoo
+console.log('\n--- /home/odoo/.bash_history (tail) ---');
+try {
+  const hist = fs.readFileSync('/home/odoo/.bash_history', 'utf8');
+  console.log(hist.split('\n').slice(-30).join('\n'));
+} catch (e) {
+  console.log('Err history:', e.message);
+}
+
+console.log('======================================================');
