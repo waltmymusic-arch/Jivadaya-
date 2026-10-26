@@ -2,52 +2,42 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== DEEP NGINX & PORT DIAGNOSTIC ===================');
+console.log('=================== TRAEFIK & DOCKER DIAGNOSTIC ===================');
 
-function listDir(d) {
+function search(dir, pattern, maxDepth = 3, currentDepth = 0) {
+  if (currentDepth > maxDepth || !fs.existsSync(dir)) return;
   try {
-    if (!fs.existsSync(d)) return;
-    for (const f of fs.readdirSync(d)) {
-      const full = path.join(d, f);
+    for (const file of fs.readdirSync(dir)) {
+      const full = path.join(dir, file);
       try {
-        if (fs.statSync(full).isFile() || fs.statSync(full).isSymbolicLink()) {
-          console.log(`\n--- ${full} ---`);
-          console.log(fs.readFileSync(full, 'utf8'));
+        const stat = fs.statSync(full);
+        if (stat.isDirectory()) {
+          if (!full.includes('node_modules') && !full.includes('.git') && !full.includes('.next')) {
+            search(full, pattern, maxDepth, currentDepth + 1);
+          }
+        } else if (stat.isFile() && (file.endsWith('.yml') || file.endsWith('.yaml') || file.endsWith('.toml') || file.endsWith('.conf'))) {
+          const content = fs.readFileSync(full, 'utf8');
+          if (content.includes('test.jivadaya.org') || content.includes('jivadaya-web') || content.includes('3002')) {
+            console.log(`\n--- FOUND MATCH IN ${full} ---`);
+            console.log(content.slice(0, 2000));
+          }
         }
-      } catch (e) {
-        console.log(`Error reading ${full}:`, e.message);
-      }
+      } catch {}
     }
-  } catch (e) {
-    console.log(`Error listing ${d}:`, e.message);
-  }
+  } catch {}
 }
 
-listDir('/etc/nginx/sites-enabled');
-listDir('/etc/nginx/conf.d');
+search('/home', 'test.jivadaya.org');
+search('/etc/traefik', 'test.jivadaya.org');
+search('/etc', 'test.jivadaya.org', 2);
+search('/var', 'test.jivadaya.org', 2);
 
-// Also test curl from within the VPS to 127.0.0.1:3002/brand-images/berry-bottle.avif
+// Check docker ps if docker command works
 try {
-  const curlOut = execSync('curl -sI http://127.0.0.1:3002/brand-images/berry-bottle.avif', { encoding: 'utf8' });
-  console.log('\n--- CURL 127.0.0.1:3002/brand-images/berry-bottle.avif ---\n', curlOut);
+  const ps = execSync('docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Ports}}\t{{.Status}}"', { encoding: 'utf8' });
+  console.log('\n--- DOCKER PS ---\n', ps);
 } catch (e) {
-  console.log('Curl to 3002 failed:', e.message);
+  console.log('docker ps failed:', e.message);
 }
 
-// Test curl to https://test.jivadaya.org from the VPS
-try {
-  const curlLive = execSync('curl -sI https://test.jivadaya.org/brand-images/berry-bottle.avif', { encoding: 'utf8' });
-  console.log('\n--- CURL https://test.jivadaya.org/brand-images/berry-bottle.avif ---\n', curlLive);
-} catch (e) {
-  console.log('Curl to test.jivadaya.org failed:', e.message);
-}
-
-// Check what IP test.jivadaya.org resolves to
-try {
-  const hostOut = execSync('host test.jivadaya.org || getent hosts test.jivadaya.org', { encoding: 'utf8' });
-  console.log('\n--- DNS test.jivadaya.org ---\n', hostOut);
-} catch (e) {
-  console.log('DNS lookup failed:', e.message);
-}
-
-console.log('=====================================================================');
+console.log('===================================================================');
