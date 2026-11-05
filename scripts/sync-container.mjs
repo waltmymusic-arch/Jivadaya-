@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== USER GROUPS ===================');
+console.log('=================== NGINX CACHE SEARCH ===================');
 
 function run(cmd) {
   try {
@@ -10,7 +10,7 @@ function run(cmd) {
   }
 }
 
-console.log('id:', run('id'));
-console.log('groups:', run('groups'));
+console.log('proxy_cache in nginx:', run('grep -rn "proxy_cache" /etc/nginx/ 2>/dev/null || true'));
+console.log('nginx.conf http block:', run('grep -rn "cache" /etc/nginx/nginx.conf 2>/dev/null || true'));
 
-console.log('===================================================');
+console.log('==========================================================');
