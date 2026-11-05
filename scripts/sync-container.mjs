@@ -1,24 +1,17 @@
-import fs from 'node:fs';
+import { execSync } from 'node:child_process';
 
-console.log('=================== WHO OWNS INODE 52011073 ===================');
+console.log('=================== ODOO SCRIPTS & CRONTAB ===================');
 
-const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
-
-for (const p of pids) {
+function run(cmd) {
   try {
-    const fdDir = `/proc/${p}/fd`;
-    if (fs.existsSync(fdDir)) {
-      for (const fd of fs.readdirSync(fdDir)) {
-        try {
-          const target = fs.readlinkSync(`${fdDir}/${fd}`);
-          if (target === 'socket:[52011073]') {
-            const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ');
-            console.log(`PID ${p} owns 172.17.0.1:8443! cmd: ${cmd}`);
-          }
-        } catch {}
-      }
-    }
-  } catch {}
+    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
+  } catch (e) {
+    return `[ERR: ${e.message}]`;
+  }
 }
 
-console.log('===============================================================');
+console.log('crontab -l:', run('crontab -l || true'));
+console.log('find /home/odoo/ -maxdepth 2 -name "*.sh" -o -name "*.py" -o -name "*.service":', run('find /home/odoo/ -maxdepth 3 \\( -name "*.sh" -o -name "*.py" -o -name "*.service" \\) 2>/dev/null || true'));
+console.log('systemctl list-units --user:', run('systemctl --user list-units 2>&1 || true'));
+
+console.log('==============================================================');
