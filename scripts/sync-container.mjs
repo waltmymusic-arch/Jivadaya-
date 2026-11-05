@@ -1,7 +1,6 @@
-import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
-console.log('=================== CHECK /home/radhe ===================');
+console.log('=================== USER GROUPS ===================');
 
 function run(cmd) {
   try {
@@ -11,11 +10,7 @@ function run(cmd) {
   }
 }
 
-try {
-  console.log('/home/radhe entries:', fs.readdirSync('/home/radhe').join(', '));
-  console.log('find in /home/radhe:', run('find /home/radhe -maxdepth 3 2>/dev/null || true'));
-} catch (e) {
-  console.log('Err /home/radhe:', e.message);
-}
+console.log('id:', run('id'));
+console.log('groups:', run('groups'));
 
-console.log('=========================================================');
+console.log('===================================================');
