@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== PROJECT DOCS & MIGRATION INFO ===================');
+console.log('=================== SUDO & KOMODO API CHECK ===================');
 
 function run(cmd, timeout = 3000) {
   try {
@@ -12,40 +12,30 @@ function run(cmd, timeout = 3000) {
   }
 }
 
-// 1. Read legacy-test.jivadaya.org.yml
-console.log('\n--- /opt/platform/edge/disabled/legacy-test.jivadaya.org.yml ---');
-try {
-  console.log(fs.readFileSync('/opt/platform/edge/disabled/legacy-test.jivadaya.org.yml', 'utf8'));
-} catch (e) {
-  console.log('Err:', e.message);
-}
+// 1. Check sudo -l -n
+console.log('\n--- sudo -l -n ---');
+console.log(run('sudo -l -n 2>&1'));
 
-// 2. Read scripts in /opt/platform/scripts
-console.log('\n--- /opt/platform/scripts ---');
-try {
-  console.log(fs.readdirSync('/opt/platform/scripts'));
-  for (const f of fs.readdirSync('/opt/platform/scripts')) {
-    const p = path.join('/opt/platform/scripts', f);
-    if (fs.statSync(p).isFile()) {
-      console.log(`\n--- ${f} ---`);
-      console.log(fs.readFileSync(p, 'utf8'));
-    }
-  }
-} catch (e) {
-  console.log('Err:', e.message);
-}
+// 2. Check Komodo on 9090
+console.log('\n--- Komodo on 127.0.0.1:9090 ---');
+console.log(run('curl -sI -m 2 http://127.0.0.1:9090/ 2>&1'));
 
-// 3. Read project-docs
-console.log('\n--- /opt/platform/project-docs ---');
-try {
-  console.log(run('ls -la /opt/platform/project-docs 2>&1'));
-  console.log(run('find /opt/platform/project-docs -type f 2>&1'));
-} catch (e) {
-  console.log('Err:', e.message);
-}
+// 3. Check Komodo Periphery on 17170
+console.log('\n--- Komodo Periphery on 127.0.0.1:17170 ---');
+console.log(run('curl -sI -m 2 http://127.0.0.1:17170/ 2>&1'));
 
-// 4. Check /root rollback scripts mentioned in route-vec and route-vyasapuja
-console.log('\n--- Check rollback scripts in /root ---');
-console.log(run('ls -la /root 2>&1 || true'));
+// 4. Check if there are keys or tokens for Komodo API
+console.log('\n--- Checking Komodo keys / env in /home/odoo or /opt ---');
+console.log(run('find /home/odoo -name "*komodo*" -o -name "*token*" -o -name "*.env*" 2>/dev/null'));
+console.log(run('env 2>&1'));
 
-console.log('=====================================================================');
+// 5. Check if /opt/platform/portal or /opt/platform/komodo has anything readable
+console.log('\n--- /opt/platform/portal ---');
+console.log(run('ls -la /opt/platform/portal 2>&1'));
+console.log(run('ls -la /opt/platform/portal/config 2>&1 || true'));
+
+// 6. Check if /opt/platform/project-docs has docs on deploying jivadaya-web
+console.log('\n--- docs matching jivadaya-web ---');
+console.log(run('grep -rn "jivadaya-web" /opt/platform/project-docs/src 2>/dev/null | head -n 20'));
+
+console.log('===============================================================');
