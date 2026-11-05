@@ -1,17 +1,24 @@
 import fs from 'node:fs';
 
-console.log('=================== NGINX PROCESS START TIME ===================');
+console.log('=================== WHO OWNS INODE 52011073 ===================');
 
 const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
 
 for (const p of pids) {
   try {
-    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
-    if (cmd.includes('nginx')) {
-      const stat = fs.statSync(`/proc/${p}`);
-      console.log(`PID ${p}: cmd=${cmd.slice(0, 50)} | started=${stat.mtime}`);
+    const fdDir = `/proc/${p}/fd`;
+    if (fs.existsSync(fdDir)) {
+      for (const fd of fs.readdirSync(fdDir)) {
+        try {
+          const target = fs.readlinkSync(`${fdDir}/${fd}`);
+          if (target === 'socket:[52011073]') {
+            const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ');
+            console.log(`PID ${p} owns 172.17.0.1:8443! cmd: ${cmd}`);
+          }
+        } catch {}
+      }
     }
   } catch {}
 }
 
-console.log('================================================================');
+console.log('===============================================================');
