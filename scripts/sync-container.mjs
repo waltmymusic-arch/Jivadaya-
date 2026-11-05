@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== DEEP INVESTIGATION ===================');
+console.log('=================== TRAEFIK & NETSTAT CHECK ===================');
 
 function run(cmd) {
   try {
@@ -12,45 +12,31 @@ function run(cmd) {
   }
 }
 
-// 1. Where does 2md2b831v0vun.css live?
-console.log('--- FINDING OLD CSS CHUNK ON DISK ---');
-console.log(run('find /home /var/www /app -name "*2md2b831v0vun*" 2>/dev/null || true'));
-
-// 2. What does 127.0.0.1:3002 return?
-console.log('\n--- CURL 127.0.0.1:3002 ---');
-const res3002 = run('curl -s http://127.0.0.1:3002/');
-const css3002 = res3002.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
-console.log('3002 CSS chunk:', css3002 ? css3002[1] : 'not found');
-console.log('3002 HTML length:', res3002.length);
-
-// 3. What does Nginx config say for test.jivadaya.org?
-console.log('\n--- NGINX CONFIGS ---');
-console.log(run('grep -rn "test.jivadaya.org" /etc/nginx/ 2>/dev/null || true'));
-console.log(run('cat /etc/nginx/sites-enabled/* 2>/dev/null || true'));
-
-// 4. Details on PID 3032613 and 3032615 and 3336610
-console.log('\n--- SUSPICIOUS PROCESS DETAILS ---');
-for (const pid of ['3032613', '3032615', '3336610', '2023104', '2023105']) {
-  try {
-    if (fs.existsSync(`/proc/${pid}`)) {
-      const cwd = fs.readlinkSync(`/proc/${pid}/cwd`);
-      const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ');
-      console.log(`PID ${pid}: cwd=${cwd} | cmd=${cmd.slice(0, 100)}`);
-    }
-  } catch (e) {
-    console.log(`PID ${pid} check failed:`, e.message);
-  }
-}
-
-// 5. Check if /home/odoo/jivadaya-web/current is pointing to the newest release
+// 1. All listening ports
+console.log('--- ALL LISTENING PORTS (TCP) ---');
 try {
-  console.log('\n--- CURRENT RELEASE SYMLINK ---');
-  console.log('current ->', fs.readlinkSync('/home/odoo/jivadaya-web/current'));
-  console.log('files in current/.next/static/chunks/css:');
-  const cssFiles = run('find /home/odoo/jivadaya-web/current/.next/static/chunks -name "*.css"');
-  console.log(cssFiles);
+  const tcp = fs.readFileSync('/proc/net/tcp', 'utf8');
+  for (const line of tcp.split('\n')) {
+    const parts = line.trim().split(/\s+/);
+    if (parts[3] === '0A') { // 0A is LISTEN
+      const [ipHex, portHex] = parts[1].split(':');
+      const port = parseInt(portHex, 16);
+      const ip = ipHex.match(/../g).reverse().map(h => parseInt(h, 16)).join('.');
+      console.log(`Listen: ${ip}:${port} (inode: ${parts[9]})`);
+    }
+  }
 } catch (e) {
-  console.log('Error checking current:', e.message);
+  console.log('Error tcp:', e.message);
 }
 
-console.log('==========================================================');
+// 2. Traefik configs
+console.log('\n--- TRAEFIK SEARCH ---');
+console.log(run('find /etc /home /var -name "*traefik*.yml" -o -name "*traefik*.toml" 2>/dev/null || true'));
+console.log(run('grep -rn "test.jivadaya.org" /etc/ /home/ /var/ 2>/dev/null || true'));
+
+// 3. What does curl https://test.jivadaya.org from the VPS itself return?
+console.log('\n--- CURL FROM LOCALHOST VS DIRECT ---');
+console.log('CURL 3002 HTML sample:', run('curl -s http://127.0.0.1:3002/ | grep -o "Sponsor Wisdom" || echo "not in 3002"'));
+console.log('CURL test.jivadaya.org sample:', run('curl -s -k https://test.jivadaya.org/ | grep -o "Sponsor Wisdom" || echo "not in test.jivadaya.org"'));
+
+console.log('===============================================================');
