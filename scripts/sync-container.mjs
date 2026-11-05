@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
-console.log('=================== TRAEFIK & HOME DIRS ===================');
+console.log('=================== CHECK /home/radhe ===================');
 
 function run(cmd) {
   try {
@@ -11,8 +11,11 @@ function run(cmd) {
   }
 }
 
-console.log('/home entries:', fs.readdirSync('/home').join(', '));
-console.log('find /etc -name "*traefik*":', run('find /etc -name "*traefik*" 2>/dev/null || true'));
-console.log('find /home -maxdepth 3 -name "*traefik*" -o -name "*docker-compose*":', run('find /home -maxdepth 3 \\( -name "*traefik*" -o -name "*docker-compose*" -o -name "compose.yaml" \\) 2>/dev/null || true'));
+try {
+  console.log('/home/radhe entries:', fs.readdirSync('/home/radhe').join(', '));
+  console.log('find in /home/radhe:', run('find /home/radhe -maxdepth 3 2>/dev/null || true'));
+} catch (e) {
+  console.log('Err /home/radhe:', e.message);
+}
 
-console.log('===========================================================');
+console.log('=========================================================');
