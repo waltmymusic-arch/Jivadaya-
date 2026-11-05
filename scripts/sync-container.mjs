@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== ODOO SCRIPTS & CRONTAB ===================');
+console.log('=================== SYSTEM SERVICES ===================');
 
 function run(cmd) {
   try {
@@ -10,8 +10,6 @@ function run(cmd) {
   }
 }
 
-console.log('crontab -l:', run('crontab -l || true'));
-console.log('find /home/odoo/ -maxdepth 2 -name "*.sh" -o -name "*.py" -o -name "*.service":', run('find /home/odoo/ -maxdepth 3 \\( -name "*.sh" -o -name "*.py" -o -name "*.service" \\) 2>/dev/null || true'));
-console.log('systemctl list-units --user:', run('systemctl --user list-units 2>&1 || true'));
+console.log(run('systemctl list-units --type=service --all | grep -iE "jivadaya|traefik|komodo|docker|nginx|web" || true'));
 
-console.log('==============================================================');
+console.log('=======================================================');
