@@ -1,30 +1,26 @@
-import { execSync } from 'node:child_process';
+import fs from 'node:fs';
 
-console.log('=================== NGINX -T DUMP ===================');
+console.log('=================== MOUNTINFO SCAN ===================');
 
-function run(cmd) {
+const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+
+for (const p of pids) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]\n${e.stdout || ''}\n${e.stderr || ''}`;
-  }
+    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
+    if (cmd.includes('next-server')) {
+      console.log(`\n--- PID ${p} MOUNTS ---`);
+      try {
+        const mountinfo = fs.readFileSync(`/proc/${p}/mountinfo`, 'utf8');
+        for (const line of mountinfo.split('\n')) {
+          if (line.includes('/home') || line.includes('/var/www') || line.includes('/app')) {
+            console.log(line);
+          }
+        }
+      } catch (e) {
+        console.log('mountinfo err:', e.message);
+      }
+    }
+  } catch {}
 }
 
-console.log('nginx -T for test.jivadaya.org:');
-const dump = run('nginx -T 2>&1');
-const lines = dump.split('\n');
-let capturing = false;
-let captured = [];
-
-for (let i = 0; i < lines.length; i++) {
-  if (lines[i].includes('test.jivadaya.org')) {
-    const start = Math.max(0, i - 10);
-    const end = Math.min(lines.length, i + 35);
-    captured.push(`\n--- MATCH AT LINE ${i} ---\n` + lines.slice(start, end).join('\n'));
-    i += 30;
-  }
-}
-
-console.log(captured.join('\n\n'));
-
-console.log('=====================================================');
+console.log('======================================================');
