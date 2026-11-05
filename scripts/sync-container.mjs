@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== NGINX CACHE SEARCH ===================');
+console.log('=================== SITES AND CONF.D ===================');
 
 function run(cmd) {
   try {
@@ -10,7 +10,7 @@ function run(cmd) {
   }
 }
 
-console.log('proxy_cache in nginx:', run('grep -rn "proxy_cache" /etc/nginx/ 2>/dev/null || true'));
-console.log('nginx.conf http block:', run('grep -rn "cache" /etc/nginx/nginx.conf 2>/dev/null || true'));
+console.log('sites-enabled:', run('ls -la /etc/nginx/sites-enabled/'));
+console.log('conf.d:', run('ls -la /etc/nginx/conf.d/'));
 
-console.log('==========================================================');
+console.log('========================================================');
