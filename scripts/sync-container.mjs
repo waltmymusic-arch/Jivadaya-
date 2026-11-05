@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== SEARCH /var AND /opt AND /srv ===================');
+console.log('=================== VPS IP & INTERFACES ===================');
 
 function run(cmd) {
   try {
@@ -10,13 +10,8 @@ function run(cmd) {
   }
 }
 
-console.log('Search for 2md2b831v0vun:');
-console.log(run('find /var /opt /srv /tmp -name "*2md2b831v0vun*" 2>/dev/null || true'));
+console.log('Public IP (curl ifconfig.me):', run('curl -s https://ifconfig.me || true'));
+console.log('ip addr:', run('ip -4 addr show || true'));
+console.log('dig test.jivadaya.org:', run('dig +short test.jivadaya.org || true'));
 
-console.log('Search for BUILD_ID with XewEB:');
-console.log(run('find /var /opt /srv /tmp -name "BUILD_ID" -exec grep -l "XewEB" {} + 2>/dev/null || true'));
-
-console.log('Search for any next.config in /var /opt /srv:');
-console.log(run('find /var /opt /srv -name "next.config.*" 2>/dev/null || true'));
-
-console.log('======================================================================');
+console.log('===========================================================');
