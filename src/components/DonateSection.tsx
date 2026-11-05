@@ -712,120 +712,147 @@ export const DonateSection: React.FC<DonateSectionProps> = ({ currency = 'INR', 
       {/* ========================================================================= */}
       {/* 3. DIRECT BANK TRANSFER & UPI DETAILS (Official Transparency)             */}
       {/* ========================================================================= */}
-      <section className="py-16 md:py-20 bg-white border-t border-stone-200">
+      <section className="py-16 md:py-20 bg-white border-t border-stone-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-gradient-to-br from-amber-950 to-stone-900 rounded-3xl p-8 sm:p-12 text-white border border-amber-500/30 shadow-2xl relative overflow-hidden">
-            {/* Background pattern */}
-            <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-amber-400 via-transparent to-transparent" />
+          <div className="bg-[#FAF7F2] rounded-3xl p-6 sm:p-10 lg:p-12 text-stone-900 border border-amber-200/90 shadow-xl shadow-amber-950/5 relative overflow-hidden">
+            {/* Gold Accent Top Bar */}
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-600" />
+            {/* Soft Ambient Radiance */}
+            <div className="absolute -top-24 -right-24 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
               {/* Left Column: Bank Details & Direct Wire */}
-              <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                  <Building className="w-3.5 h-3.5" />
+              <div className="lg:col-span-7 space-y-4 text-left">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-300 text-xs font-bold uppercase tracking-wider shadow-2xs">
+                  <Building className="w-3.5 h-3.5 text-orange-600" />
                   <span>Direct Bank NEFT / RTGS / IMPS Transfer</span>
                 </div>
 
-                <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white">
+                <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#2C1A12] tracking-tight">
                   Official ISKCON Pune Trust Bank Account
                 </h3>
-                <p className="text-xs sm:text-sm text-stone-300 leading-relaxed font-light">
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-light">
                   For devotees and organizations preferring direct banking transfer or large corpus donations. All transfers are eligible for official 80G tax exemption receipts upon submitting UTR reference.
                 </p>
 
-                {/* Account Details Box */}
+                {/* Account Details Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all group flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-stone-400 uppercase tracking-wider">Account Name</div>
-                      <div className="text-xs sm:text-sm font-bold text-amber-200 mt-0.5">ISKCON</div>
+                      <div className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Account Name</div>
+                      <div className="text-sm sm:text-base font-bold text-[#2C1A12] mt-0.5 tracking-wide group-hover:text-orange-600 transition-colors">ISKCON</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopyText('ISKCON', 'accname')}
-                      className="p-1.5 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white transition-all cursor-pointer"
+                      className="p-2 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-800 transition-all cursor-pointer border border-amber-200/60"
                       title="Copy Account Name"
                     >
-                      {copiedKey === 'accname' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {copiedKey === 'accname' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all group flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-stone-400 uppercase tracking-wider">Account Number</div>
-                      <div className="text-xs sm:text-sm font-bold text-amber-200 mt-0.5 tracking-wider">31752494951</div>
+                      <div className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Account Number</div>
+                      <div className="text-sm sm:text-base font-bold text-[#2C1A12] mt-0.5 tracking-wider group-hover:text-orange-600 transition-colors">31752494951</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopyText('31752494951', 'accno')}
-                      className="p-1.5 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white transition-all cursor-pointer"
+                      className="p-2 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-800 transition-all cursor-pointer border border-amber-200/60"
                       title="Copy Account Number"
                     >
-                      {copiedKey === 'accno' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {copiedKey === 'accno' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all group flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-stone-400 uppercase tracking-wider">Bank & Branch</div>
-                      <div className="text-xs sm:text-sm font-bold text-amber-200 mt-0.5">SBI, Camp Pune Branch</div>
+                      <div className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Bank & Branch</div>
+                      <div className="text-sm sm:text-base font-bold text-[#2C1A12] mt-0.5 group-hover:text-orange-600 transition-colors">SBI, Camp Pune Branch</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopyText('SBI Camp Pune Branch', 'bank')}
-                      className="p-1.5 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white transition-all cursor-pointer"
+                      className="p-2 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-800 transition-all cursor-pointer border border-amber-200/60"
                       title="Copy Bank"
                     >
-                      {copiedKey === 'bank' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {copiedKey === 'bank' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all group flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] text-stone-400 uppercase tracking-wider">IFSC Code</div>
-                      <div className="text-xs sm:text-sm font-bold text-amber-200 mt-0.5 tracking-wider">SBIN0000454</div>
+                      <div className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">IFSC Code</div>
+                      <div className="text-sm sm:text-base font-bold text-[#2C1A12] mt-0.5 tracking-wider group-hover:text-orange-600 transition-colors">SBIN0000454</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopyText('SBIN0000454', 'ifsc')}
-                      className="p-1.5 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white transition-all cursor-pointer"
+                      className="p-2 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-800 transition-all cursor-pointer border border-amber-200/60"
                       title="Copy IFSC"
                     >
-                      {copiedKey === 'ifsc' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {copiedKey === 'ifsc' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="text-[11px] text-stone-400 pt-1 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>After bank transfer, WhatsApp transaction screenshot to <strong>+91 8010684671</strong> for instant 80G receipt.</span>
+                <div className="text-xs text-stone-600 pt-2 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  </span>
+                  <span>After bank transfer, WhatsApp transaction screenshot to <strong className="text-stone-900 font-semibold">+91 8010684671</strong> for instant 80G receipt.</span>
                 </div>
               </div>
 
               {/* Right Column: Scan & Pay Instant UPI QR */}
-              <div className="lg:col-span-5 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-black/40 border border-amber-500/30">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase mb-3">
-                  <QrCode className="w-3.5 h-3.5" />
+              <div className="lg:col-span-5 flex flex-col items-center justify-center text-center p-6 sm:p-7 rounded-2xl bg-white border border-amber-200/90 shadow-md relative overflow-hidden">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase mb-4 shadow-2xs">
+                  <QrCode className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Direct UPI Scan & Pay</span>
                 </div>
 
-                <VectorUpiQr size={160} upiId={upiId} amount={amount} />
+                {/* QR Code Container with soft warm ring */}
+                <div className="p-3.5 rounded-2xl bg-gradient-to-b from-amber-50/70 to-orange-50/40 border border-amber-200 shadow-inner">
+                  <VectorUpiQr size={160} upiId={upiId} amount={amount} />
+                </div>
 
-                <div className="mt-3">
-                  <div className="text-xs text-stone-400">Official UPI ID:</div>
-                  <div className="text-sm font-bold text-amber-300 flex items-center justify-center gap-2 mt-0.5">
-                    <span>{upiId}</span>
+                <div className="mt-4 w-full">
+                  <div className="text-xs text-stone-500 font-medium">Official UPI ID:</div>
+                  <div className="mt-1 p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
+                    <span className="text-sm font-bold text-[#2C1A12] pl-2 font-mono tracking-tight">{upiId}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyText(upiId, 'upi')}
-                      className="text-stone-400 hover:text-white cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
                       title="Copy UPI ID"
                     >
-                      {copiedKey === 'upi' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === 'upi' ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy</span>
+                        </>
+                      )}
                     </button>
                   </div>
-                  <div className="text-[10px] text-stone-400 mt-1">
-                    Accepts Google Pay, PhonePe, Paytm, BHIM, and all UPI apps
+
+                  {/* Mobile Direct Pay Deep Link */}
+                  <a
+                    href={upiPayLink}
+                    className="mt-3 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E17726] to-[#D97706] hover:from-[#d3681a] hover:to-[#c66804] text-white font-bold text-xs shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Tap to Pay via Any UPI App</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+
+                  <div className="text-[11px] text-stone-500 mt-2 font-medium">
+                    Accepts Google Pay, PhonePe, Paytm, BHIM, Cred & all UPI apps
                   </div>
                 </div>
               </div>
