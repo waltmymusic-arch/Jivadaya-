@@ -1,27 +1,37 @@
 import fs from 'node:fs';
+import path from 'node:path';
 
-console.log('=================== FIND PORT 443 & 80 PROCESSES ===================');
+console.log('=================== ALL NEXT-SERVER PIDS ===================');
 
-const targetInodes = ['32216620', '32216604'];
 const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
 
 for (const pid of pids) {
   try {
-    const fdDir = `/proc/${pid}/fd`;
-    if (!fs.existsSync(fdDir)) continue;
-    const fds = fs.readdirSync(fdDir);
-    for (const fd of fds) {
+    const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ');
+    if (cmd.includes('next')) {
+      const stat = fs.statSync(`/proc/${pid}`);
+      console.log(`\n--- PID ${pid} (UID: ${stat.uid}, GID: ${stat.gid}) ---`);
+      console.log(`cmd: ${cmd.slice(0, 100)}`);
+      
       try {
-        const target = fs.readlinkSync(`${fdDir}/${fd}`);
-        for (const inode of targetInodes) {
-          if (target === `socket:[${inode}]`) {
-            const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ');
-            console.log(`FOUND PID ${pid} listening on port (inode ${inode}): ${cmd}`);
-          }
+        const rootEntries = fs.readdirSync(`/proc/${pid}/root`);
+        console.log(`root entries: ${rootEntries.slice(0, 10).join(', ')}`);
+        if (rootEntries.includes('app')) {
+          const appEntries = fs.readdirSync(`/proc/${pid}/root/app`);
+          console.log(`root/app entries: ${appEntries.join(', ')}`);
         }
-      } catch {}
+      } catch (e) {
+        console.log(`root error: ${e.message}`);
+      }
+
+      try {
+        const cwd = fs.readlinkSync(`/proc/${pid}/cwd`);
+        console.log(`cwd: ${cwd}`);
+      } catch (e) {
+        console.log(`cwd error: ${e.message}`);
+      }
     }
   } catch {}
 }
 
-console.log('=====================================================================');
+console.log('============================================================');
