@@ -1,16 +1,9 @@
-import { execSync } from 'node:child_process';
+import fs from 'node:fs';
 
-console.log('=================== SITES AND CONF.D ===================');
-
-function run(cmd) {
-  try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]`;
-  }
+console.log('=================== TRAEFIK REALIP ===================');
+try {
+  console.log(fs.readFileSync('/etc/nginx/conf.d/00-traefik-realip.conf', 'utf8'));
+} catch (e) {
+  console.log('Err:', e.message);
 }
-
-console.log('sites-enabled:', run('ls -la /etc/nginx/sites-enabled/'));
-console.log('conf.d:', run('ls -la /etc/nginx/conf.d/'));
-
-console.log('========================================================');
+console.log('======================================================');
