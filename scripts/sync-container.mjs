@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== ALL BUILD_ID FILES ===================');
+console.log('=================== SEARCH /var AND /opt AND /srv ===================');
 
 function run(cmd) {
   try {
@@ -10,10 +10,13 @@ function run(cmd) {
   }
 }
 
-console.log('BUILD_ID in jivadaya-web:');
-console.log(run('find /home/odoo/jivadaya-web/releases /home/odoo/jivadaya-web/current -name "BUILD_ID" -exec head -v -n 1 {} + 2>/dev/null || true'));
+console.log('Search for 2md2b831v0vun:');
+console.log(run('find /var /opt /srv /tmp -name "*2md2b831v0vun*" 2>/dev/null || true'));
 
-console.log('\nBUILD_ID in sanktify:');
-console.log(run('find /home/odoo/sanktify -name "BUILD_ID" -exec head -v -n 1 {} + 2>/dev/null || true'));
+console.log('Search for BUILD_ID with XewEB:');
+console.log(run('find /var /opt /srv /tmp -name "BUILD_ID" -exec grep -l "XewEB" {} + 2>/dev/null || true'));
 
-console.log('==========================================================');
+console.log('Search for any next.config in /var /opt /srv:');
+console.log(run('find /var /opt /srv -name "next.config.*" 2>/dev/null || true'));
+
+console.log('======================================================================');
