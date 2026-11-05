@@ -165,8 +165,10 @@ export const BridgeDemosSection: React.FC<BridgeDemosSectionProps> = ({
           end: '+=480%',
           pin: true,
           pinSpacing: true,
-          scrub: 1.2,
-          anticipatePin: 1,
+          scrub: 1,
+          anticipatePin: 0,
+          fastScrollEnd: true,
+          preventOverlaps: true,
           invalidateOnRefresh: true,
         },
       });

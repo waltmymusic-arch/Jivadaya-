@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 
 interface BrandClient {
   id: string;
@@ -11,22 +12,22 @@ interface BrandClient {
 
 const BRAND_CLIENTS: BrandClient[] = [
   {
-    id: 'berry-bottle',
-    name: 'Berry Bottle',
-    image: '/brand-images/berry-bottle.avif',
-    href: '/project/berry-bottle',
+    id: 'book-distribution-ceremony',
+    name: 'book distribution ceremony',
+    image: '/brand-images/book-distribution.jpg',
+    href: '/project/book-distribution-ceremony',
   },
   {
-    id: 'woolworths',
-    name: 'Woolworths / Big Bash League',
-    image: '/brand-images/woolworths.jpg',
-    href: '/project/big-bash-league-x-woolworths',
+    id: 'jiva-daya-youth-summit',
+    name: 'Jiva Daya Global Youth Leadership Summit',
+    image: '/brand-images/youth-summit.jpg',
+    href: '/project/jiva-daya-youth-summit',
   },
   {
-    id: 'coolum',
-    name: 'Coolum State High School',
-    image: '/brand-images/coolum.avif',
-    href: '/project/coolum-state-high-school',
+    id: 'silent-wisdom-retreat',
+    name: 'Silent Wisdom & Meditation Retreat',
+    image: '/brand-images/meditation-retreat.jpg',
+    href: '/project/silent-wisdom-retreat',
   },
   {
     id: 'extra',
@@ -100,74 +101,40 @@ export const BrandClientsSection: React.FC = () => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   return (
-    <section className="section-brand w-full bg-white text-[#141414] overflow-hidden pt-12 sm:pt-16 pb-[16.667vw] select-none border-b border-stone-200">
-      <div className="container w-full max-w-none px-[2.778vw]">
-        <div className="brand-wrapper flex flex-col space-y-[3.333vw]">
-          {/* Top Header Block matching original Webflow */}
-          <div className="top_side-brand w-full">
-            <div className="block-header flex flex-col space-y-[0.833vw] w-full">
-              {/* Header Title & Subtext Grid */}
-              <div className="header-left grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-[3vw] items-end text-left w-full">
-                <h2
-                  className="uppercase text-[#141414] leading-[90%] tracking-tight m-0"
-                  style={{
-                    fontFamily: "'Mango Grotesque Vf', 'Mangogrotesque', 'Mango Grotesque', sans-serif",
-                    fontSize: 'clamp(2.5rem, 4.444vw, 4.444vw)',
-                    fontWeight: 900,
-                    fontVariationSettings: '"wght" 820',
-                  }}
-                >
-                  Crafting work for the world’s top brands since 2007
-                </h2>
-                <div className="header-right pt-[0.5vw]">
-                  <p
-                    className="text-[#141414] leading-[120%] m-0"
-                    style={{
-                      fontFamily: "'Neuemontreal', 'Neue Montreal', sans-serif",
-                      fontSize: 'clamp(1rem, 1.389vw, 1.389vw)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Based in Brisbane, we create corporate videos that connect, resonate, and drive results for brands around the world - from rising stars to industry leaders.
-                  </p>
-                </div>
-              </div>
-
-              {/* Header Underline Line (6px solid black) with (3) Clients */}
-              <div
-                className="header-underline border-t-[4px] lg:border-t-[6px] border-[#141414] pt-[0.833vw] grid items-center w-full"
+    <section className="section-brand w-full bg-white text-[#141414] overflow-hidden pt-8 sm:pt-12 pb-[16.667vw] select-none border-b border-stone-200">
+      {/* Animated Marquee Strip "Upcoming Global Events" in Great Vibes cursive script */}
+      <div className="w-full overflow-hidden select-none pt-2 pb-4 sm:pt-3 sm:pb-5 mb-6 sm:mb-10 border-b border-[#141414]">
+        <div className="flex w-fit overflow-hidden whitespace-nowrap">
+          <motion.div
+            className="flex shrink-0 items-center whitespace-nowrap will-change-transform"
+            animate={{ x: ['0%', '-50%'] }}
+            transition={{
+              ease: 'linear',
+              duration: 32,
+              repeat: Infinity,
+            }}
+          >
+            {[...Array(8)].map((_, i) => (
+              <span
+                key={i}
+                className="text-[#E17726] select-none inline-block font-cursive font-normal"
                 style={{
-                  gridTemplateColumns: '1fr 1fr 1fr 1fr',
+                  fontFamily: "'Great Vibes', cursive",
+                  fontSize: 'clamp(3.5rem, 7.5vw, 8vw)',
+                  lineHeight: '1.25',
+                  letterSpacing: '0.02em',
+                  paddingRight: '1.25em',
                 }}
               >
-                <div
-                  className="underline-block"
-                  style={{
-                    fontFamily: "'Neuemontreal', 'Neue Montreal', sans-serif",
-                    fontSize: 'clamp(1rem, 1.389vw, 1.389vw)',
-                    fontWeight: 700,
-                    lineHeight: '120%',
-                    color: '#141414',
-                  }}
-                >
-                  (3)
-                </div>
-                <div
-                  className="underline-block col-span-3"
-                  style={{
-                    fontFamily: "'Neuemontreal', 'Neue Montreal', sans-serif",
-                    fontSize: 'clamp(1rem, 1.389vw, 1.389vw)',
-                    fontWeight: 700,
-                    lineHeight: '120%',
-                    color: '#141414',
-                  }}
-                >
-                  Clients
-                </div>
-              </div>
-            </div>
-          </div>
+                Upcoming Global Events
+              </span>
+            ))}
+          </motion.div>
+        </div>
+      </div>
 
+      <div className="container w-full max-w-none px-[2.778vw]">
+        <div className="brand-wrapper flex flex-col space-y-[3.333vw]">
           {/* Bottom Brand List with exact 15.139vw font and tucked 3:2 preview card */}
           <div className="bottom_side-brand w-full flex flex-col">
             <div className="collection-list-wrapper w-full">

@@ -23,6 +23,7 @@ import { EventsSection } from './components/EventsSection';
 import { CoursesSection } from './components/CoursesSection';
 import { BookingsSection } from './components/BookingsSection';
 import { ServicesSection } from './components/ServicesSection';
+import { DonateSection } from './components/DonateSection';
 import { VolunteerDonate } from './components/VolunteerDonate';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { NewsSection } from './components/NewsSection';
@@ -74,36 +75,24 @@ export default function App() {
   const highlightTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoCloseCartTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // -----------------------------------------------------------------
-  // Exact Noho Kinetic Smooth Scrolling Engine (extracted from noho.bundle.min.js)
-  // -----------------------------------------------------------------
+  // Smooth scrolling: lerp-based Lenis on desktop pointers only; touch devices and
+  // screens under 1025px keep native scrolling. ScrollTrigger follows the native
+  // scroll position, so Lenis runs on its own frame loop (autoRaf).
   useEffect(() => {
-    // Exact settings from Noho's production bundle:
-    // duration: 3, smoothWheel: true, syncTouch: true, syncTouchLerp: 0.075, allowNestedScroll: true
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (window.innerWidth < 1025 || isTouch) return;
+
     const lenis = new Lenis({
-      duration: 3,
       smoothWheel: true,
-      syncTouch: true,
-      syncTouchLerp: 0.075,
-      gestureOrientation: 'vertical',
+      wheelMultiplier: 0.8,
+      lerp: 0.08,
       allowNestedScroll: true,
+      autoRaf: true,
     });
-
-    lenis.on('scroll', () => {
-      ScrollTrigger.update();
-    });
-
-    const updateLenis = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(updateLenis);
-    gsap.ticker.lagSmoothing(0);
 
     (window as any).__lenis = lenis;
 
     return () => {
-      gsap.ticker.remove(updateLenis);
       lenis.destroy();
       delete (window as any).__lenis;
     };
@@ -392,19 +381,15 @@ export default function App() {
         )}
 
         {/* 6. ORGANISATION PAGE */}
-        {(activeSection === 'organisation' || activeSection === 'mission' || activeSection === 'journey' || activeSection === 'impact') && (
+        {(activeSection === 'organisation' || activeSection === 'mission' || activeSection === 'journey' || activeSection === 'impact' || activeSection === 'team') && (
           <>
             <MissionSection onNavigateToStore={() => handleNavigate('shop')} />
             <StoryTimeline />
             <ImpactSection />
+            <div id="team-section">
+              <TeamSection />
+            </div>
           </>
-        )}
-
-        {/* 6B. DEDICATED MEET OUR TEAM PAGE */}
-        {activeSection === 'team' && (
-          <div className="pt-8 sm:pt-12 min-h-[70vh]">
-            <TeamSection />
-          </div>
         )}
 
         {/* 7. BLOG PAGE */}
@@ -421,13 +406,20 @@ export default function App() {
           />
         )}
 
-        {/* 9. SUPPORT PAGE */}
-        {(activeSection === 'support' || activeSection === 'volunteer' || activeSection === 'contact' || activeSection === 'faq') && (
+        {/* 9. SUPPORT / DONATE PAGE */}
+        {(activeSection === 'support' || activeSection === 'donate' || activeSection === 'volunteer' || activeSection === 'faq') && (
           <>
-            <VolunteerDonate currency={currency} />
-            <ContactSection />
+            <DonateSection
+              currency={currency}
+              onNavigateToStore={() => handleNavigate('shop')}
+            />
             <FAQSection />
           </>
+        )}
+
+        {/* 10. DEDICATED CONTACT US PAGE */}
+        {activeSection === 'contact' && (
+          <ContactSection />
         )}
 
         {/* 10. DEDICATED BOOK DETAIL PAGE */}

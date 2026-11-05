@@ -183,7 +183,7 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi, i
       {/* Noho Quote Section with Dynamic Mask Expansion/Reveal Cycle */}
       <NohoQuoteSection />
 
-      <div className="pt-10 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="pt-10 pb-6 sm:pb-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Category Selector Pills */}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {categories.map((cat) => (

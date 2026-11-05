@@ -35,7 +35,7 @@ export const TestimonialsSection: React.FC = () => {
   const current = TESTIMONIALS_DATA[currentIndex];
 
   return (
-    <section ref={sectionRef} className="py-24 bg-[#FFFDFB] text-stone-900 relative">
+    <section ref={sectionRef} className="pt-16 pb-4 sm:pb-6 bg-[#FFFDFB] text-stone-900 relative">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center space-y-3">

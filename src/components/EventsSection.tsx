@@ -5,7 +5,7 @@ import { getStoredEvents, EVENTS_CHANGED_EVENT } from '../utils/eventsManager';
 import { EventItem } from '../types';
 import { Calendar, MapPin, Clock, Users, Sparkles, CheckCircle2, X } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
-import { BrandClientsSection } from './BrandClientsSection';
+import { ValentinProjectsSection } from './valentin/ValentinProjectsSection';
 
 export const EventsSection: React.FC = () => {
   const [eventsList, setEventsList] = useState<EventItem[]>(() => {
@@ -37,12 +37,17 @@ export const EventsSection: React.FC = () => {
     setRsvpSuccess(true);
   };
 
+  // Temporary visibility flag for Upcoming Global Events (flip to true to restore)
+  const SHOW_UPCOMING_GLOBAL_EVENTS = false;
+
   return (
     <section id="events" className="bg-[#FFFDFB] text-stone-900 relative">
       {/* Brand Clients Section with interactive sliding card effect */}
-      <BrandClientsSection />
+      <ValentinProjectsSection />
 
-      <div className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {SHOW_UPCOMING_GLOBAL_EVENTS && (
+        <>
+          <div className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <motion.div
@@ -239,6 +244,8 @@ export const EventsSection: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+        </>
+      )}
     </section>
   );
 };
