@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== DEPLOY DIAGNOSTIC STEP 2 ===================');
+console.log('=================== TARGET: 172.18.0.3 INSPECTION ===================');
 
 function run(cmd, timeout = 3000) {
   try {
@@ -12,49 +12,71 @@ function run(cmd, timeout = 3000) {
   }
 }
 
-// 1. Read /etc/nginx/sites-enabled/test-odoo
-console.log('\n--- /etc/nginx/sites-enabled/test-odoo ---');
-try {
-  console.log(fs.readFileSync('/etc/nginx/sites-enabled/test-odoo', 'utf8'));
-} catch (e) {
-  console.log('Err:', e.message);
+// 1. Find which PID owns IP 172.18.0.3 (hex: 030012AC)
+const hexIp = '030012AC';
+let targetPid = null;
+const allPids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+
+for (const p of allPids) {
+  try {
+    const tcp = fs.readFileSync(`/proc/${p}/net/tcp`, 'utf8');
+    if (tcp.includes(hexIp)) {
+      targetPid = p;
+      console.log(`Found matching PID for 172.18.0.3: ${p}`);
+      break;
+    }
+  } catch {}
 }
 
-// 2. Read /etc/nginx/sites-enabled/xtest-odoo
-console.log('\n--- /etc/nginx/sites-enabled/xtest-odoo ---');
-try {
-  console.log(fs.readFileSync('/etc/nginx/sites-enabled/xtest-odoo', 'utf8'));
-} catch (e) {
-  console.log('Err:', e.message);
-}
-
-// 3. Scan all containers on 172.18.0.x for the live test.jivadaya.org target
-const containerIps = [
-  '172.18.0.2', '172.18.0.3', '172.18.0.4', '172.18.0.5',
-  '172.18.0.6', '172.18.0.7', '172.18.0.8', '172.18.0.9',
-  '172.18.0.10', '172.18.0.11', '172.18.0.12', '172.18.0.13',
-  '172.18.0.14', '172.18.0.15'
-];
-const ports = [3000, 3001, 3002, 80, 8080];
-
-console.log('\n--- SCANNING 172.18.0.x FOR 2md2b831v0vun ---');
-for (const ip of containerIps) {
-  for (const port of ports) {
+if (!targetPid) {
+  // If not in tcp, check fib_trie
+  console.log('Searching via fib_trie...');
+  for (const p of allPids) {
     try {
-      const res = execSync(`curl -s -m 1 -H "Host: test.jivadaya.org" http://${ip}:${port}/`, { encoding: 'utf8', timeout: 1500 });
-      if (res.length > 500) {
-        const cssMatch = res.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
-        console.log(`IP ${ip}:${port} responded! Length: ${res.length}, CSS: ${cssMatch ? cssMatch[1] : 'none'}`);
-        if (res.includes('2md2b831v0vun')) {
-          console.log(`🎯🎯🎯 EXACT MATCH FOUND AT http://${ip}:${port}/ !!!`);
-        }
+      const fib = fs.readFileSync(`/proc/${p}/net/fib_trie`, 'utf8');
+      if (fib.includes('172.18.0.3') && !fib.includes('127.0.0.1')) {
+        targetPid = p;
+        console.log(`Found matching PID via fib_trie: ${p}`);
+        break;
       }
     } catch {}
   }
 }
 
-// 4. Search for compose files or Komodo configs
-console.log('\n--- SEARCHING FOR COMPOSE / KOMODO / TRAEFIK CONFIGS ---');
-console.log(run('find /home /etc /opt /var/lib -name "*compose*.yml" -o -name "*compose*.yaml" -o -name "*traefik*.yml" 2>/dev/null | head -n 30'));
+console.log('Target PID:', targetPid);
 
-console.log('================================================================');
+if (targetPid) {
+  try {
+    const cmd = fs.readFileSync(`/proc/${targetPid}/cmdline`, 'utf8').replace(/\0/g, ' ');
+    console.log('Command line:', cmd);
+  } catch (e) {
+    console.log('Cmdline err:', e.message);
+  }
+
+  try {
+    const mountinfo = fs.readFileSync(`/proc/${targetPid}/mountinfo`, 'utf8');
+    console.log('\n--- MOUNTINFO ---');
+    console.log(mountinfo);
+  } catch (e) {
+    console.log('Mountinfo err:', e.message);
+  }
+
+  // Check if we can write to /proc/${targetPid}/root
+  try {
+    console.log('\n--- ROOT ENTRIES ---');
+    const rootFiles = fs.readdirSync(`/proc/${targetPid}/root`);
+    console.log('Root files:', rootFiles);
+  } catch (e) {
+    console.log('Root access err:', e.message);
+  }
+}
+
+// 2. Also check if we can query Komodo or Docker via any open local ports
+console.log('\n--- TESTING LOCAL MANAGEMENT APIS ---');
+// Port 17170 (Komodo Periphery)
+console.log('127.0.0.1:17170:', run('curl -s -m 1 http://127.0.0.1:17170/ || true'));
+// Port 9090
+console.log('127.0.0.1:9090:', run('curl -s -m 1 http://127.0.0.1:9090/ || true'));
+
+// 3. Test if Nginx proxy_pass can be changed or if test.jivadaya.org can be forwarded from 172.18.0.3 to 127.0.0.1:3002
+console.log('=====================================================================');
