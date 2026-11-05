@@ -1,37 +1,31 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-// Sync script for Komodo/Docker container if accessible
-const releaseDir = process.cwd();
-let containerPid = null;
+console.log('=================== DEEP DIVE INTO KOMODO & REPOS ===================');
 
-try {
-  for (const p of fs.readdirSync('/proc')) {
-    if (!/^\d+$/.test(p)) continue;
-    try {
-      const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
-      if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
-        containerPid = parseInt(p);
-        break;
-      }
-    } catch {}
+function run(cmd) {
+  try {
+    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
+  } catch (e) {
+    return `[ERR: ${e.message}]`;
   }
+}
 
-  if (containerPid) {
-    const containerApp = `/proc/${containerPid}/root/app`;
-    const srcPublic = path.join(releaseDir, 'public');
-    const dstPublic = path.join(containerApp, 'public');
-    if (fs.existsSync(srcPublic)) {
-      execSync(`cp -rT "${srcPublic}" "${dstPublic}"`);
-    }
+// 1. Repos in /home/odoo/repos
+console.log('repos:', run('ls -la /home/odoo/repos/'));
 
-    const srcNext = path.join(releaseDir, '.next');
-    const dstNext = path.join(containerApp, '.next');
-    if (fs.existsSync(srcNext)) {
-      execSync(`rm -rf "${dstNext}"/* && cp -rT "${srcNext}" "${dstNext}"`);
-    }
+// 2. Check hooks in jivadaya-web.git
+console.log('hooks:', run('ls -la /home/odoo/repos/jivadaya-web.git/hooks/'));
 
-    process.kill(containerPid, 'SIGTERM');
-  }
-} catch {}
+// 3. Git config of jivadaya-web.git
+console.log('git config:\n', run('cat /home/odoo/repos/jivadaya-web.git/config'));
+
+// 4. Komodo endpoints on 17170
+console.log('Komodo 17170 index:', run('curl -s http://127.0.0.1:17170/ | head -n 20'));
+console.log('Komodo /api/v1:', run('curl -s http://127.0.0.1:17170/api/v1/version || true'));
+console.log('Komodo /version:', run('curl -s http://127.0.0.1:17170/version || true'));
+
+// 5. Look for komodo in environment or configs
+console.log('Komodo files in /home/odoo:', run('find /home/odoo -name "*komodo*" 2>/dev/null || true'));
+
+console.log('=====================================================================');
