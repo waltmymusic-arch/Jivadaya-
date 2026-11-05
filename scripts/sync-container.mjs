@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== CONTAINER SYNC ===================');
+console.log('=================== CONTAINER SYNC & DIAGNOSTICS ===================');
 
 function run(cmd) {
   try {
@@ -21,28 +21,85 @@ if (!fs.existsSync(path.join(releaseDir, '.next'))) {
 }
 console.log('[sync] Source release directory:', releaseDir);
 
-// 2. Find container Next.js PID
+// 2. Scan /proc for potential container app paths or next processes
+console.log('[sync] Scanning /proc...');
 let containerPid = null;
-for (const p of fs.readdirSync('/proc')) {
-  if (!/^\d+$/.test(p)) continue;
+let containerAppDir = null;
+
+const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+const candidates = [];
+
+for (const p of pids) {
   try {
-    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8');
-    if (cmd.includes('next-server') && fs.existsSync(`/proc/${p}/root/app/public`)) {
-      containerPid = parseInt(p);
-      break;
+    const rootPath = `/proc/${p}/root`;
+    // Check if container /app exists
+    if (fs.existsSync(`${rootPath}/app/.next`) || fs.existsSync(`${rootPath}/app/public`)) {
+      candidates.push({ pid: p, type: 'app-dir', root: `${rootPath}/app` });
+    }
+
+    // Check cmdline
+    const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8').replace(/\0/g, ' ');
+    if (cmd.includes('next') || cmd.includes('3002') || (cmd.includes('node') && cmd.includes('server'))) {
+      candidates.push({ pid: p, type: 'cmd', cmd: cmd.slice(0, 120) });
     }
   } catch {}
 }
 
-if (!containerPid) {
-  console.log('[sync] No container next-server found, skipping container sync.');
-} else {
-  console.log(`[sync] Found container PID: ${containerPid}`);
-  const containerApp = `/proc/${containerPid}/root/app`;
+console.log('[sync] Candidate processes found in /proc:', JSON.stringify(candidates, null, 2));
+
+// Check candidates with app-dir
+for (const c of candidates) {
+  if (c.type === 'app-dir') {
+    containerPid = parseInt(c.pid);
+    containerAppDir = c.root;
+    break;
+  }
+}
+
+// If not found via /app, search for any /proc/*/root that has .next
+if (!containerAppDir) {
+  for (const p of pids) {
+    try {
+      const fdDir = `/proc/${p}/fd`;
+      if (fs.existsSync(fdDir)) {
+        const fds = fs.readdirSync(fdDir);
+        for (const fd of fds) {
+          try {
+            const link = fs.readlinkSync(`${fdDir}/${fd}`);
+            if (link.includes('jivadaya') || link.includes('/app/')) {
+              console.log(`[sync] Process ${p} has fd pointing to: ${link}`);
+            }
+          } catch {}
+        }
+      }
+    } catch {}
+  }
+}
+
+// Check who is listening on 3002
+try {
+  const tcp = fs.readFileSync('/proc/net/tcp', 'utf8');
+  for (const line of tcp.split('\n')) {
+    const parts = line.trim().split(/\s+/);
+    if (parts[1] && parts[1].endsWith(':0BBA') && parts[3] === '0A') {
+      console.log('[sync] Port 3002 listening entry:', line.trim());
+    }
+  }
+} catch (e) {
+  console.log('[sync] Error reading /proc/net/tcp:', e.message);
+}
+
+// Check systemd / service status if available
+console.log('[sync] Checking systemctl / pm2 / docker:');
+console.log('[sync] docker ps:', run('docker ps 2>&1 || true'));
+console.log('[sync] systemctl status jivadaya-web:', run('systemctl status jivadaya-web 2>&1 || true'));
+
+if (containerAppDir && containerPid) {
+  console.log(`[sync] Target container app dir: ${containerAppDir} (PID: ${containerPid})`);
 
   // 3. Sync public directory
   const srcPublic = path.join(releaseDir, 'public');
-  const dstPublic = path.join(containerApp, 'public');
+  const dstPublic = path.join(containerAppDir, 'public');
   if (fs.existsSync(srcPublic)) {
     console.log(`[sync] Copying public assets from ${srcPublic} to ${dstPublic}...`);
     try {
@@ -56,7 +113,7 @@ if (!containerPid) {
 
   // 4. Sync .next directory
   const srcNext = path.join(releaseDir, '.next');
-  const dstNext = path.join(containerApp, '.next');
+  const dstNext = path.join(containerAppDir, '.next');
   if (fs.existsSync(srcNext)) {
     console.log(`[sync] Copying .next build from ${srcNext} to ${dstNext}...`);
     try {
@@ -76,22 +133,28 @@ if (!containerPid) {
     console.log('[sync] Kill failed:', e.message);
   }
 
-  // 6. Wait for restart and verify
   console.log('[sync] Waiting 4s for container supervisor to restart Next.js...');
   execSync('sleep 4');
-
-  // Verify external site
-  console.log('\n--- VERIFYING LIVE CONTAINER SITE ---');
-  const headerBerry = run('curl -sI https://test.jivadaya.org/brand-images/berry-bottle.avif');
-  console.log('berry-bottle.avif:\n', headerBerry.split('\n').slice(0, 5).join('\n'));
-
-  const headerHome = run('curl -sI https://test.jivadaya.org/');
-  console.log('Homepage:\n', headerHome.split('\n').slice(0, 8).join('\n'));
-
-  const htmlHome = run('curl -s https://test.jivadaya.org/');
-  const cssMatch = htmlHome.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
-  console.log('Live CSS Chunk:', cssMatch ? cssMatch[1] : 'not found');
-  console.log('Has Berry Bottle in live HTML/bundles?', htmlHome.includes('Berry') || htmlHome.includes('brand-images'));
+} else {
+  console.log('[sync] No container app directory found to sync.');
 }
 
-console.log('======================================================');
+// Always touch .restart just in case systemd is used
+try {
+  fs.writeFileSync('/home/odoo/jivadaya-web/.restart', `${Date.now()}`);
+  console.log('[sync] Updated /home/odoo/jivadaya-web/.restart');
+} catch (e) {
+  console.log('[sync] Could not update .restart:', e.message);
+}
+
+// Verify external site
+console.log('\n--- VERIFYING LIVE EXTERNAL SITE ---');
+const headerHome = run('curl -sI https://test.jivadaya.org/');
+console.log('Homepage headers:\n', headerHome.split('\n').slice(0, 8).join('\n'));
+
+const htmlHome = run('curl -s https://test.jivadaya.org/');
+const cssMatch = htmlHome.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
+console.log('Live CSS Chunk:', cssMatch ? cssMatch[1] : 'not found');
+console.log('Live HTML length:', htmlHome.length);
+
+console.log('================================================================');
