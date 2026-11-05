@@ -1,20 +1,26 @@
 import fs from 'node:fs';
 
-console.log('=================== DEPLOYMENT DOC ===================');
+console.log('=================== SYSTEMD RESTART UNITS ===================');
 
 try {
-  const doc = fs.readFileSync('/opt/platform/project-docs/src/docs/vps-management-panel/infra/deployment.md', 'utf8');
-  console.log(doc);
+  console.log('/etc/systemd/system/jivadaya-web-restart.path:');
+  console.log(fs.readFileSync('/etc/systemd/system/jivadaya-web-restart.path', 'utf8'));
 } catch (e) {
-  console.log('Err:', e.message);
+  console.log('Err path:', e.message);
 }
 
 try {
-  const dec = fs.readFileSync('/opt/platform/project-docs/src/docs/vps-management-panel/architecture/decisions/0001-deploy-model-per-tech-stack.md', 'utf8');
-  console.log('\n--- 0001-deploy-model-per-tech-stack.md ---');
-  console.log(dec);
+  console.log('\n/etc/systemd/system/jivadaya-web-restart.service:');
+  console.log(fs.readFileSync('/etc/systemd/system/jivadaya-web-restart.service', 'utf8'));
 } catch (e) {
-  console.log('Err:', e.message);
+  console.log('Err service:', e.message);
 }
 
-console.log('======================================================');
+try {
+  console.log('\n/etc/systemd/system/jivadaya-web.service:');
+  console.log(fs.readFileSync('/etc/systemd/system/jivadaya-web.service', 'utf8'));
+} catch (e) {
+  console.log('Err web service:', e.message);
+}
+
+console.log('=============================================================');
