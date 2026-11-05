@@ -1,31 +1,44 @@
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
-console.log('=================== DEEP DIVE INTO KOMODO & REPOS ===================');
+console.log('=================== FIND CONTAINER IPS ===================');
 
 function run(cmd) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
+    return execSync(cmd, { encoding: 'utf8', timeout: 3000 }).trim();
   } catch (e) {
     return `[ERR: ${e.message}]`;
   }
 }
 
-// 1. Repos in /home/odoo/repos
-console.log('repos:', run('ls -la /home/odoo/repos/'));
+// 1. Read /proc/net/arp
+console.log('--- /proc/net/arp ---');
+const arp = fs.readFileSync('/proc/net/arp', 'utf8');
+console.log(arp);
 
-// 2. Check hooks in jivadaya-web.git
-console.log('hooks:', run('ls -la /home/odoo/repos/jivadaya-web.git/hooks/'));
+// 2. Extract all container IPs (172.18.x.x, 172.17.x.x, 10.107.x.x)
+const ips = [];
+for (const line of arp.split('\n')) {
+  const parts = line.trim().split(/\s+/);
+  if (parts[0] && /^172\.|^10\./.test(parts[0])) {
+    ips.push(parts[0]);
+  }
+}
 
-// 3. Git config of jivadaya-web.git
-console.log('git config:\n', run('cat /home/odoo/repos/jivadaya-web.git/config'));
+console.log(`Found ${ips.length} container IPs:`, ips);
 
-// 4. Komodo endpoints on 17170
-console.log('Komodo 17170 index:', run('curl -s http://127.0.0.1:17170/ | head -n 20'));
-console.log('Komodo /api/v1:', run('curl -s http://127.0.0.1:17170/api/v1/version || true'));
-console.log('Komodo /version:', run('curl -s http://127.0.0.1:17170/version || true'));
+// 3. Test HTTP on port 3000, 80, 8080 for each IP with Host: test.jivadaya.org
+for (const ip of ips) {
+  for (const port of [3000, 80, 8080, 3002]) {
+    const res = run(`curl -s -m 2 -H "Host: test.jivadaya.org" http://${ip}:${port}/`);
+    if (res && res.length > 500) {
+      console.log(`\n🎉 MATCH! Container ${ip}:${port} responded! Length: ${res.length}`);
+      const css = res.match(/chunks\/[a-zA-Z0-9_\-\.]+\.css/g);
+      console.log('CSS chunks:', css);
+      const buildId = res.match(/"b":"([^"]+)"/);
+      console.log('Build ID:', buildId ? buildId[1] : 'none');
+    }
+  }
+}
 
-// 5. Look for komodo in environment or configs
-console.log('Komodo files in /home/odoo:', run('find /home/odoo -name "*komodo*" 2>/dev/null || true'));
-
-console.log('=====================================================================');
+console.log('==========================================================');
