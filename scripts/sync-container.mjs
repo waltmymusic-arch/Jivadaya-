@@ -1,44 +1,31 @@
-import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 
-console.log('=================== FIND CONTAINER IPS ===================');
+console.log('=================== SCAN FOR 2md2b831v0vun ===================');
 
 function run(cmd) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 3000 }).trim();
+    return execSync(cmd, { encoding: 'utf8', timeout: 2000 }).trim();
   } catch (e) {
-    return `[ERR: ${e.message}]`;
+    return '';
   }
 }
 
-// 1. Read /proc/net/arp
-console.log('--- /proc/net/arp ---');
-const arp = fs.readFileSync('/proc/net/arp', 'utf8');
-console.log(arp);
+const ips = [
+  '172.18.0.9', '172.18.0.2', '172.18.0.13', '172.18.0.8', '172.18.0.6',
+  '172.18.3.2', '10.107.229.100', '172.18.0.11', '172.18.5.2', '172.18.0.12',
+  '172.18.0.10', '172.18.4.4', '172.18.4.3', '172.17.0.2', '172.17.0.3', '172.17.0.4'
+];
 
-// 2. Extract all container IPs (172.18.x.x, 172.17.x.x, 10.107.x.x)
-const ips = [];
-for (const line of arp.split('\n')) {
-  const parts = line.trim().split(/\s+/);
-  if (parts[0] && /^172\.|^10\./.test(parts[0])) {
-    ips.push(parts[0]);
-  }
-}
+const ports = [3000, 3001, 3002, 80, 8080, 8000, 5000, 8099];
 
-console.log(`Found ${ips.length} container IPs:`, ips);
-
-// 3. Test HTTP on port 3000, 80, 8080 for each IP with Host: test.jivadaya.org
 for (const ip of ips) {
-  for (const port of [3000, 80, 8080, 3002]) {
-    const res = run(`curl -s -m 2 -H "Host: test.jivadaya.org" http://${ip}:${port}/`);
-    if (res && res.length > 500) {
-      console.log(`\n🎉 MATCH! Container ${ip}:${port} responded! Length: ${res.length}`);
-      const css = res.match(/chunks\/[a-zA-Z0-9_\-\.]+\.css/g);
-      console.log('CSS chunks:', css);
-      const buildId = res.match(/"b":"([^"]+)"/);
-      console.log('Build ID:', buildId ? buildId[1] : 'none');
+  for (const port of ports) {
+    const res = run(`curl -s -m 1 -H "Host: test.jivadaya.org" http://${ip}:${port}/`);
+    if (res.includes('2md2b831v0vun') || res.includes('Loading Sacred Wisdom')) {
+      console.log(`\n🎯 TARGET FOUND! http://${ip}:${port}/ serves test.jivadaya.org!`);
+      console.log('Sample:', res.slice(0, 200));
     }
   }
 }
 
-console.log('==========================================================');
+console.log('==============================================================');
