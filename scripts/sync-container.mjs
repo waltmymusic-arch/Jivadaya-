@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-console.log('=================== DEPLOY DIAGNOSTIC & INVESTIGATION ===================');
+console.log('=================== DEPLOY DIAGNOSTIC STEP 2 ===================');
 
 function run(cmd, timeout = 3000) {
   try {
@@ -12,43 +12,49 @@ function run(cmd, timeout = 3000) {
   }
 }
 
-// 1. Check socket bindings
-console.log('\n--- LISTENING TCP SOCKETS (ss -tlnp) ---');
-console.log(run('ss -tlnp 2>&1 || netstat -tlnp 2>&1'));
+// 1. Read /etc/nginx/sites-enabled/test-odoo
+console.log('\n--- /etc/nginx/sites-enabled/test-odoo ---');
+try {
+  console.log(fs.readFileSync('/etc/nginx/sites-enabled/test-odoo', 'utf8'));
+} catch (e) {
+  console.log('Err:', e.message);
+}
 
-// 2. Locate the old build artifacts on disk
-console.log('\n--- FINDING OLD BUILD (2md2b831v0vun / XewEBwQAncPXFtmq0uBR3) ---');
-for (const dir of ['/var/www', '/opt', '/home', '/var/snap']) {
-  console.log(`Searching in ${dir}...`);
-  const found = run(`find ${dir} -name "*2md2b831v0vun*" -o -name "*XewEBwQAncPXFtmq0uBR3*" 2>/dev/null | head -n 10`);
-  if (found && !found.startsWith('[ERR')) {
-    console.log(`Found in ${dir}:\n${found}`);
+// 2. Read /etc/nginx/sites-enabled/xtest-odoo
+console.log('\n--- /etc/nginx/sites-enabled/xtest-odoo ---');
+try {
+  console.log(fs.readFileSync('/etc/nginx/sites-enabled/xtest-odoo', 'utf8'));
+} catch (e) {
+  console.log('Err:', e.message);
+}
+
+// 3. Scan all containers on 172.18.0.x for the live test.jivadaya.org target
+const containerIps = [
+  '172.18.0.2', '172.18.0.3', '172.18.0.4', '172.18.0.5',
+  '172.18.0.6', '172.18.0.7', '172.18.0.8', '172.18.0.9',
+  '172.18.0.10', '172.18.0.11', '172.18.0.12', '172.18.0.13',
+  '172.18.0.14', '172.18.0.15'
+];
+const ports = [3000, 3001, 3002, 80, 8080];
+
+console.log('\n--- SCANNING 172.18.0.x FOR 2md2b831v0vun ---');
+for (const ip of containerIps) {
+  for (const port of ports) {
+    try {
+      const res = execSync(`curl -s -m 1 -H "Host: test.jivadaya.org" http://${ip}:${port}/`, { encoding: 'utf8', timeout: 1500 });
+      if (res.length > 500) {
+        const cssMatch = res.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
+        console.log(`IP ${ip}:${port} responded! Length: ${res.length}, CSS: ${cssMatch ? cssMatch[1] : 'none'}`);
+        if (res.includes('2md2b831v0vun')) {
+          console.log(`🎯🎯🎯 EXACT MATCH FOUND AT http://${ip}:${port}/ !!!`);
+        }
+      }
+    } catch {}
   }
 }
 
-// 3. Test HTTP responses on suspect endpoints with Host: test.jivadaya.org
-const targets = [
-  '127.0.0.1:3002',
-  '10.107.229.100:80',
-  '10.107.229.100:3000',
-  '10.107.229.100:3002',
-  '172.18.0.6:3000',
-  '172.18.0.10:3002'
-];
+// 4. Search for compose files or Komodo configs
+console.log('\n--- SEARCHING FOR COMPOSE / KOMODO / TRAEFIK CONFIGS ---');
+console.log(run('find /home /etc /opt /var/lib -name "*compose*.yml" -o -name "*compose*.yaml" -o -name "*traefik*.yml" 2>/dev/null | head -n 30'));
 
-console.log('\n--- HTTP RESPONSES WITH Host: test.jivadaya.org ---');
-for (const t of targets) {
-  console.log(`\nEndpoint: http://${t}/`);
-  const header = run(`curl -sI -m 2 -H "Host: test.jivadaya.org" http://${t}/`);
-  console.log('Headers:\n', header.slice(0, 300));
-  const body = run(`curl -s -m 2 -H "Host: test.jivadaya.org" http://${t}/`);
-  const cssMatch = body.match(/href="(\/_next\/static\/chunks\/[^"]+\.css)"/);
-  console.log('Body length:', body.length, 'CSS chunk:', cssMatch ? cssMatch[1] : 'none');
-}
-
-// 4. Check if /etc/traefik exists or Traefik config
-console.log('\n--- TRAEFIK / REVERSE PROXY CONFIG ---');
-console.log('/etc/traefik:', run('ls -la /etc/traefik 2>&1'));
-console.log('/etc/nginx/sites-enabled:', run('ls -la /etc/nginx/sites-enabled 2>&1'));
-
-console.log('=========================================================================');
+console.log('================================================================');
