@@ -1,31 +1,30 @@
 import { execSync } from 'node:child_process';
 
-console.log('=================== SCAN FOR 2md2b831v0vun ===================');
+console.log('=================== NGINX -T DUMP ===================');
 
 function run(cmd) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 2000 }).trim();
+    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
   } catch (e) {
-    return '';
+    return `[ERR: ${e.message}]\n${e.stdout || ''}\n${e.stderr || ''}`;
   }
 }
 
-const ips = [
-  '172.18.0.9', '172.18.0.2', '172.18.0.13', '172.18.0.8', '172.18.0.6',
-  '172.18.3.2', '10.107.229.100', '172.18.0.11', '172.18.5.2', '172.18.0.12',
-  '172.18.0.10', '172.18.4.4', '172.18.4.3', '172.17.0.2', '172.17.0.3', '172.17.0.4'
-];
+console.log('nginx -T for test.jivadaya.org:');
+const dump = run('nginx -T 2>&1');
+const lines = dump.split('\n');
+let capturing = false;
+let captured = [];
 
-const ports = [3000, 3001, 3002, 80, 8080, 8000, 5000, 8099];
-
-for (const ip of ips) {
-  for (const port of ports) {
-    const res = run(`curl -s -m 1 -H "Host: test.jivadaya.org" http://${ip}:${port}/`);
-    if (res.includes('2md2b831v0vun') || res.includes('Loading Sacred Wisdom')) {
-      console.log(`\n🎯 TARGET FOUND! http://${ip}:${port}/ serves test.jivadaya.org!`);
-      console.log('Sample:', res.slice(0, 200));
-    }
+for (let i = 0; i < lines.length; i++) {
+  if (lines[i].includes('test.jivadaya.org')) {
+    const start = Math.max(0, i - 10);
+    const end = Math.min(lines.length, i + 35);
+    captured.push(`\n--- MATCH AT LINE ${i} ---\n` + lines.slice(start, end).join('\n'));
+    i += 30;
   }
 }
 
-console.log('==============================================================');
+console.log(captured.join('\n\n'));
+
+console.log('=====================================================');
