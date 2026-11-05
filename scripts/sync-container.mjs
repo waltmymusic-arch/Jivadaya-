@@ -1,15 +1,9 @@
-import { execSync } from 'node:child_process';
+import fs from 'node:fs';
 
-console.log('=================== SYSTEM SERVICES ===================');
-
-function run(cmd) {
-  try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]`;
-  }
+console.log('=================== /etc/systemd/system/jivadaya-web.service ===================');
+try {
+  console.log(fs.readFileSync('/etc/systemd/system/jivadaya-web.service', 'utf8'));
+} catch (e) {
+  console.log('Err:', e.message);
 }
-
-console.log(run('systemctl list-units --type=service --all | grep -iE "jivadaya|traefik|komodo|docker|nginx|web" || true'));
-
-console.log('=======================================================');
+console.log('================================================================================');
