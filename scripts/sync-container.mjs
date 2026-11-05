@@ -1,19 +1,27 @@
-import { execSync } from 'node:child_process';
+import fs from 'node:fs';
 
-console.log('=================== SERVICE LOGS ===================');
+console.log('=================== FIND PORT 443 & 80 PROCESSES ===================');
 
-function run(cmd) {
+const targetInodes = ['32216620', '32216604'];
+const pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p));
+
+for (const pid of pids) {
   try {
-    return execSync(cmd, { encoding: 'utf8', timeout: 8000 }).trim();
-  } catch (e) {
-    return `[ERR: ${e.message}]\n${e.stdout || ''}\n${e.stderr || ''}`;
-  }
+    const fdDir = `/proc/${pid}/fd`;
+    if (!fs.existsSync(fdDir)) continue;
+    const fds = fs.readdirSync(fdDir);
+    for (const fd of fds) {
+      try {
+        const target = fs.readlinkSync(`${fdDir}/${fd}`);
+        for (const inode of targetInodes) {
+          if (target === `socket:[${inode}]`) {
+            const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ');
+            console.log(`FOUND PID ${pid} listening on port (inode ${inode}): ${cmd}`);
+          }
+        }
+      } catch {}
+    }
+  } catch {}
 }
 
-console.log('--- SYSTEMCTL STATUS ---');
-console.log(run('systemctl status jivadaya-web'));
-
-console.log('--- JOURNALCTL RECENT LOGS ---');
-console.log(run('journalctl -u jivadaya-web -n 50 --no-pager'));
-
-console.log('====================================================');
+console.log('=====================================================================');
