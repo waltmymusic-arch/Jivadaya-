@@ -28,6 +28,20 @@ interface NavItem {
   desc?: string;
 }
 
+interface NavSubItem {
+  id: string;
+  label: string;
+  target: string;
+}
+
+interface NavMenuItem {
+  id: string;
+  label: string;
+  long?: string;
+  href?: string;
+  subItems?: NavSubItem[];
+}
+
 export const Navbar: React.FC<NavbarProps> = ({
   activeSection,
   onNavigate,
@@ -48,6 +62,30 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [libraryCount, setLibraryCount] = useState<number>(0);
   const [isLibraryBouncing, setIsLibraryBouncing] = useState(false);
   const [libraryToastMessage, setLibraryToastMessage] = useState<string | null>(null);
+
+  // Header dropdown menus state (for Organisation, Blog, etc.)
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleDropdownMouseEnter = (id: string) => {
+    if (dropdownTimeoutRef.current) {
+      clearTimeout(dropdownTimeoutRef.current);
+      dropdownTimeoutRef.current = null;
+    }
+    setOpenDropdownId(id);
+  };
+
+  const handleDropdownMouseLeave = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 180);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, []);
 
   // Sync wishlist count
   const syncWishlistCount = () => {
@@ -134,8 +172,20 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  const handleLinkClick = (id: string) => {
+  const handleLinkClick = (id: string, href?: string) => {
     playPageTurnSound();
+    if (href) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (id === 'donate' || id === 'support') {
+      window.open('https://donate.jivadaya.org/', '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (id === 'organisation' || id === 'blog') {
+      // Headers with subheaders are non-clickable for navigation
+      return;
+    }
     onNavigate(id);
     setMobileMenuOpen(false);
   };
@@ -146,15 +196,37 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   // Complete authentic Jivadaya header navigation in a clean row
-  const navMenuItems = [
+  const navMenuItems: NavMenuItem[] = [
     { id: 'home', label: 'HOME' },
     { id: 'shop', label: 'SHOP' },
     { id: 'courses', label: 'COURSES', long: 'Courses & Academy' },
     { id: 'events', label: 'EVENTS', long: 'Global Events' },
     { id: 'bookings', label: 'BOOKINGS', long: 'Bookings & Seva' },
-    { id: 'organisation', label: 'ORGANISATION', long: 'Organisation & Mission' },
-    { id: 'blog', label: 'BLOG', long: 'Articles & Blog' },
-    { id: 'support', label: 'DONATE', long: 'Support & Donate' },
+    {
+      id: 'organisation',
+      label: 'ORGANISATION',
+      long: 'Organisation & Mission',
+      subItems: [
+        { id: 'about-us', label: 'About us', target: 'about-us' },
+        { id: 'our-services', label: 'Our Services', target: 'our-services' },
+        { id: 'join-us', label: 'Join Us', target: 'join-us' },
+      ],
+    },
+    {
+      id: 'blog',
+      label: 'BLOG',
+      long: 'Articles & Blog',
+      subItems: [
+        { id: 'news', label: 'News', target: 'news' },
+        { id: 'wisdom-words', label: 'Wisdom Words', target: 'wisdom-words' },
+      ],
+    },
+    {
+      id: 'donate',
+      label: 'DONATE',
+      long: 'Donate to Jivadaya',
+      href: 'https://donate.jivadaya.org/',
+    },
     { id: 'contact', label: 'CONTACT' },
   ];
 
@@ -202,14 +274,130 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Center: All Header Navigation Links in a Single Horizontal Row (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 2xl:gap-2.5 mx-auto px-1 flex-1 justify-center">
+          <nav className="hidden lg:flex items-center gap-0 xl:gap-1 2xl:gap-2 mx-auto px-1 flex-1 justify-center">
             {navMenuItems.map((item) => {
-              const isActive = activeSection === item.id;
+              const hasSub = !!(item.subItems && item.subItems.length > 0);
+              const isSubActive = hasSub && item.subItems!.some((s) => activeSection === s.target);
+              const isActive = hasSub ? isSubActive : activeSection === item.id;
+
+              if (hasSub) {
+                const isDropdownOpen = openDropdownId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="relative"
+                    onMouseEnter={() => handleDropdownMouseEnter(item.id)}
+                    onMouseLeave={handleDropdownMouseLeave}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        // Non-clickable header: only toggles dropdown open/close without page navigation
+                        setOpenDropdownId((prev) => (prev === item.id ? null : item.id));
+                      }}
+                      className={`group relative rounded-full transition-all duration-[450ms] ease-[cubic-bezier(0.7,0,0.2,1)] flex items-center gap-1 xl:gap-1.5 whitespace-nowrap shrink-0 font-cinzel uppercase cursor-pointer select-none font-bold xl:font-black tracking-wider ${
+                        isScrolled
+                          ? 'px-2.5 xl:px-3.5 py-1.5 text-[11px] xl:text-[13px] 2xl:text-sm'
+                          : 'px-1.5 xl:px-2.5 py-1 text-[10px] xl:text-[11.5px] 2xl:text-[12.5px]'
+                      } ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#E17726] to-[#d66518] text-white shadow-md'
+                          : 'text-black hover:text-[#E17726] bg-transparent'
+                      }`}
+                      title={item.long || item.label}
+                      aria-haspopup="true"
+                      aria-expanded={isDropdownOpen}
+                    >
+                      {/* Lusion Liquid Orange Hover Expansion Effect */}
+                      <span
+                        className={`absolute inset-0 rounded-full bg-gradient-to-r from-[#E17726] via-amber-500 to-[#d66518] scale-y-0 group-hover:scale-y-100 origin-bottom transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${
+                          isActive ? 'hidden' : 'block'
+                        }`}
+                      />
+                      <span className={`relative z-10 flex items-center gap-1 xl:gap-1.5 ${isActive ? 'text-white' : 'group-hover:text-white transition-colors duration-200'}`}>
+                        <span>{item.label}</span>
+                        <svg
+                          className={`w-2.5 h-2 transition-transform duration-200 ${
+                            isDropdownOpen ? 'rotate-180' : ''
+                          } ${isActive ? 'text-white fill-current' : 'text-[#E17726] group-hover:text-white fill-current'}`}
+                          viewBox="0 0 10 6"
+                        >
+                          <path d="M0 0l5 6 5-6z" />
+                        </svg>
+                      </span>
+                    </button>
+
+                    {/* Dropdown Menu Card */}
+                    <AnimatePresence>
+                      {isDropdownOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                          className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-[1050]"
+                        >
+                          <div className="bg-white/98 backdrop-blur-md rounded-2xl shadow-xl shadow-stone-900/10 border border-stone-200/90 py-2 px-1.5 min-w-[165px] flex flex-col gap-0.5">
+                            {item.subItems!.map((sub) => (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLinkClick(sub.target);
+                                  setOpenDropdownId(null);
+                                }}
+                                className="w-full text-left px-3.5 py-2.5 rounded-xl text-[14px] sm:text-[15px] font-sans font-medium text-stone-800 hover:text-[#E17726] hover:bg-amber-50/70 transition-colors duration-150 cursor-pointer block whitespace-nowrap"
+                              >
+                                {sub.label}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              }
+
+              if (item.href) {
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => playPageTurnSound()}
+                    className={`group relative rounded-full transition-all duration-[450ms] ease-[cubic-bezier(0.7,0,0.2,1)] flex items-center whitespace-nowrap shrink-0 font-cinzel uppercase cursor-pointer select-none font-bold xl:font-black tracking-wider ${
+                      isScrolled
+                        ? 'px-2.5 xl:px-3.5 py-1.5 text-[11px] xl:text-[13px] 2xl:text-sm'
+                        : 'px-1.5 xl:px-2.5 py-1 text-[10px] xl:text-[11.5px] 2xl:text-[12.5px]'
+                    } ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#E17726] to-[#d66518] text-white shadow-md'
+                        : 'text-black hover:text-[#E17726] bg-transparent'
+                    }`}
+                    title={item.long || item.label}
+                  >
+                    {/* Lusion Liquid Orange Hover Expansion Effect */}
+                    <span
+                      className={`absolute inset-0 rounded-full bg-gradient-to-r from-[#E17726] via-amber-500 to-[#d66518] scale-y-0 group-hover:scale-y-100 origin-bottom transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${
+                        isActive ? 'hidden' : 'block'
+                      }`}
+                    />
+                    <span className={`relative z-10 ${isActive ? 'text-white' : 'group-hover:text-white transition-colors duration-200'}`}>
+                      {item.label}
+                    </span>
+                  </a>
+                );
+              }
+
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleLinkClick(item.id)}
+                  onClick={() => handleLinkClick(item.id, item.href)}
                   className={`group relative rounded-full transition-all duration-[450ms] ease-[cubic-bezier(0.7,0,0.2,1)] flex items-center whitespace-nowrap shrink-0 font-cinzel uppercase cursor-pointer select-none font-bold xl:font-black tracking-wider ${
                     isScrolled
                       ? 'px-2.5 xl:px-3.5 py-1.5 text-[11px] xl:text-[13px] 2xl:text-sm'
@@ -366,24 +554,81 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="flex flex-col space-y-1">
               {navMenuItems.map((item) => {
-                const isActive = activeSection === item.id;
+                const hasSub = !!(item.subItems && item.subItems.length > 0);
+                const isSubActive = hasSub && item.subItems!.some((s) => activeSection === s.target);
+                const isActive = activeSection === item.id || isSubActive;
+
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleLinkClick(item.id)}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-serif text-left transition-colors ${
-                      isActive
-                        ? 'bg-[#C85600]/10 text-[#C85600] font-bold'
-                        : 'text-[#2C1A12] hover:bg-black/5 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#C85600]' : 'bg-transparent'}`} />
-                      <span>{item.long || item.label}</span>
-                    </div>
-                    <span className="text-xs text-stone-400">›</span>
-                  </button>
+                  <div key={item.id} className="flex flex-col">
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          playPageTurnSound();
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-serif text-left transition-colors ${
+                          isActive
+                            ? 'bg-[#C85600]/10 text-[#C85600] font-bold'
+                            : 'text-[#2C1A12] hover:bg-black/5 font-medium'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#C85600]' : 'bg-transparent'}`} />
+                          <span>{item.long || item.label}</span>
+                        </div>
+                        <span className="text-xs text-stone-400">↗</span>
+                      </a>
+                    ) : hasSub ? (
+                      <div
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-serif text-left select-none ${
+                          isActive
+                            ? 'bg-[#C85600]/10 text-[#C85600] font-bold'
+                            : 'text-[#2C1A12] font-semibold'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#C85600]' : 'bg-transparent'}`} />
+                          <span className="font-cinzel text-xs tracking-wider uppercase font-bold text-stone-800">{item.label}</span>
+                        </div>
+                        <span className="text-xs text-stone-400">▾</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleLinkClick(item.id)}
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-serif text-left transition-colors ${
+                          isActive
+                            ? 'bg-[#C85600]/10 text-[#C85600] font-bold'
+                            : 'text-[#2C1A12] hover:bg-black/5 font-medium'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#C85600]' : 'bg-transparent'}`} />
+                          <span>{item.long || item.label}</span>
+                        </div>
+                        <span className="text-xs text-stone-400">›</span>
+                      </button>
+                    )}
+
+                    {/* Subheaders if present */}
+                    {hasSub && (
+                      <div className="ml-5 pl-2.5 py-1 flex flex-col space-y-1 border-l-2 border-stone-200/80 my-0.5">
+                        {item.subItems!.map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => handleLinkClick(sub.target)}
+                            className="text-left px-3 py-1.5 rounded-lg text-xs font-sans font-medium text-stone-600 hover:text-[#E17726] hover:bg-black/5 transition-colors"
+                          >
+                            {sub.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

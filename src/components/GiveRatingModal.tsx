@@ -4,6 +4,7 @@ import { X, Star, Sparkles, CheckCircle2, MessageSquareHeart, ShieldCheck } from
 import { Book } from '../types';
 import { submitBookReview, getBookRatingStats } from '../utils/reviewsManager';
 import { playSingingBowlSound, playPageTurnSound } from '../utils/sound';
+import { submitForm } from '../utils/submitForm';
 
 interface GiveRatingModalProps {
   isOpen: boolean;
@@ -52,6 +53,9 @@ export const GiveRatingModal: React.FC<GiveRatingModalProps> = ({
 
     setIsSubmitting(true);
     playSingingBowlSound();
+
+    // also send to the admin console (moderated); the reader still sees their review right away
+    void submitForm('review', { book: book.title, name: userName, rating, tag: selectedTag, message: feedback });
 
     setTimeout(() => {
       submitBookReview(book.id, userName, rating, feedback, selectedTag);

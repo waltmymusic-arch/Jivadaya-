@@ -42,7 +42,10 @@ import {
   ExternalLink,
   Layers
 } from 'lucide-react';
-import { formatCurrency } from '../utils/formatters';
+import { formatUsd } from '../utils/formatters';
+import { submitForm } from '../utils/submitForm';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import { validateEmail, validatePhone, validateName, validatePassword, validatePin, validateRequired } from '../utils/validators';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 import { LOCATION_DATA } from '../data/locations';
 import { lookupLocationByZipCode, sanitizeResolvedLocation } from '../utils/zipLookup';
@@ -54,6 +57,8 @@ interface CheckoutPageProps {
   onToggleSelectItem?: (bookId: string) => void;
   onToggleSelectAll?: (select: boolean) => void;
   onClearCart: () => void;
+  /** Called once the order is placed: removes only the purchased (selected) books from the cart. */
+  onOrderPlaced?: (bookIds: string[]) => void;
   currency: string;
   onChangeCurrency: (curr: string) => void;
   onBackToShop: () => void;
@@ -61,7 +66,7 @@ interface CheckoutPageProps {
 }
 
 type CheckoutStep = 'summary' | 'address' | 'delivery' | 'payment';
-type PaymentMethod = 'card' | 'upi' | 'cod' | 'wire';
+type PaymentMethod = 'upi' | 'card' | 'emi' | 'netbanking' | 'cod';
 type DeliveryMethod = 'delhivery' | 'pickup';
 
 // Google Maps preset verified destinations for 1-click sacred & urban delivery
@@ -172,62 +177,14 @@ export interface SavedAccountProfile {
   zipCode: string;
   country: string;
   isVerified?: boolean;
+  /** SHA-256 of the password (stored on this device only). */
+  passwordHash?: string;
 }
 
-const DEFAULT_SAVED_PROFILES: SavedAccountProfile[] = [
-  {
-    id: 'acc-parth-home',
-    profileName: 'Home (Default)',
-    name: 'Parth deshmukh',
-    email: 'parth.deshmukh@gmail.com',
-    phone: '+91 98765 43210',
-    streetAddress: 'Classic heights , nr Shani mandir, Balajinagar , pune - 43',
-    city: 'Pune',
-    state: 'Maharashtra',
-    zipCode: '411043',
-    country: 'India',
-    isVerified: true,
-  },
-  {
-    id: 'acc-parth-work',
-    profileName: 'Work / Office',
-    name: 'Parth Deshmukh (Work)',
-    email: 'parth.work@vedictech.in',
-    phone: '+91 98220 11223',
-    streetAddress: '402 Vedic Knowledge Park, Shivaji Nagar, Senapati Bapat Road',
-    city: 'Pune',
-    state: 'Maharashtra',
-    zipCode: '411005',
-    country: 'India',
-    isVerified: true,
-  },
-  {
-    id: 'acc-radhavallabh',
-    profileName: 'Temple / Ashram Residence',
-    name: 'Radha Vallabh Das (Devotee)',
-    email: 'radhavallabh.das@iskcon.org',
-    phone: '+91 94225 88990',
-    streetAddress: 'ISKCON Temple Center, NVCC, Katraj-Kondhwa Bypass Rd',
-    city: 'Pune',
-    state: 'Maharashtra',
-    zipCode: '411048',
-    country: 'India',
-    isVerified: true,
-  },
-  {
-    id: 'acc-govind-vrindavan',
-    profileName: 'Vrindavan Dham Residence',
-    name: 'Govind Krishna Deshmukh',
-    email: 'govind.krishna@vrindavan.org',
-    phone: '+91 97110 55443',
-    streetAddress: 'B-108 Raman Reti Road, Near Krishna Balaram Mandir',
-    city: 'Vrindavan',
-    state: 'Uttar Pradesh',
-    zipCode: '281121',
-    country: 'India',
-    isVerified: true,
-  },
-];
+const DEFAULT_SAVED_PROFILES: SavedAccountProfile[] = [];
+
+const FieldErr = ({ m }: { m?: string }) =>
+  m ? <p role="alert" className="text-[13px] font-semibold text-red-600 mt-1">{m}</p> : null;
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   cartItems,
@@ -236,6 +193,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onToggleSelectItem,
   onToggleSelectAll,
   onClearCart,
+  onOrderPlaced,
   currency,
   onChangeCurrency,
   onBackToShop,
@@ -247,7 +205,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // Multi-Account Persistent Storage (localStorage)
   const [savedProfiles, setSavedProfiles] = useState<SavedAccountProfile[]>(() => {
     try {
-      const stored = localStorage.getItem('jivadaya_saved_logins_profiles');
+      const stored = localStorage.getItem('jivadaya_saved_logins_profiles_v2');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -261,18 +219,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   });
 
   // Authentication & Profile State
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showManageLoginsModal, setShowManageLoginsModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signin'>('login');
-  const [authEmail, setAuthEmail] = useState('parth.deshmukh@gmail.com');
-  const [authPassword, setAuthPassword] = useState('••••••••');
-  const [authName, setAuthName] = useState('Parth deshmukh');
-  const [authPhone, setAuthPhone] = useState('+91 98765 43210');
-  const [authStreetAddress, setAuthStreetAddress] = useState('Classic heights , nr Shani mandir, Balajinagar , pune - 43');
-  const [authCity, setAuthCity] = useState('Pune');
-  const [authState, setAuthState] = useState('Maharashtra');
-  const [authZipCode, setAuthZipCode] = useState('411043');
+  const [authErrors, setAuthErrors] = useState<Record<string, string>>({});
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authStreetAddress, setAuthStreetAddress] = useState('');
+  const [authCity, setAuthCity] = useState('');
+  const [authState, setAuthState] = useState('');
+  const [authZipCode, setAuthZipCode] = useState('');
   const [authCountry, setAuthCountry] = useState('India');
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [profileAutofillToast, setProfileAutofillToast] = useState('');
@@ -297,33 +257,33 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   // Form & Address States
   const [yourDetails, setYourDetails] = useState({
-    name: 'Parth deshmukh',
-    email: 'parth.deshmukh@gmail.com',
-    phone: '+91 98765 43210',
+    name: '',
+    email: '',
+    phone: '',
   });
 
   const [orderingFor, setOrderingFor] = useState<'myself' | 'someone_else'>('myself');
 
   const [deliveryAddress, setDeliveryAddress] = useState({
-    recipientName: 'Parth deshmukh',
-    recipientEmail: 'parth.deshmukh@gmail.com',
-    recipientPhone: '+91 98765 43210',
-    streetAddress: 'Classic heights , nr Shani mandir, Balajinagar , pune - 43',
+    recipientName: '',
+    recipientEmail: '',
+    recipientPhone: '',
+    streetAddress: '',
     country: 'India',
-    state: 'Maharashtra',
-    city: 'Pune',
-    zipCode: '411043',
+    state: '',
+    city: '',
+    zipCode: '',
     alternatePhone: '',
   });
 
   // Multiple Saved Login ID & Address selection
-  const [selectedAddressId, setSelectedAddressId] = useState<string>('acc-parth-home');
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
 
   // Save profiles to localStorage on updates
   const persistProfiles = (updated: SavedAccountProfile[]) => {
     setSavedProfiles(updated);
     try {
-      localStorage.setItem('jivadaya_saved_logins_profiles', JSON.stringify(updated));
+      localStorage.setItem('jivadaya_saved_logins_profiles_v2', JSON.stringify(updated));
     } catch (e) {
       console.warn('Error saving profiles to localStorage', e);
     }
@@ -396,9 +356,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     const newProfile: SavedAccountProfile = {
       id: newId,
       profileName: `${yourDetails.name.split(' ')[0] || 'User'} (${deliveryAddress.city || 'Custom'})`,
-      name: yourDetails.name || 'Parth deshmukh',
-      email: yourDetails.email || 'parth.deshmukh@gmail.com',
-      phone: yourDetails.phone || '+91 98765 43210',
+      name: yourDetails.name || '',
+      email: yourDetails.email || '',
+      phone: yourDetails.phone || '',
       streetAddress: deliveryAddress.streetAddress || '',
       city: deliveryAddress.city || '',
       state: deliveryAddress.state || '',
@@ -418,138 +378,263 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const handleOpenAuthModal = (mode: 'login' | 'signin') => {
     playPageTurnSound();
     setAuthModalMode(mode);
+    setAuthErrors({});
+    setOtpStage(false);
+    setForgotStage(null);
     setShowAuthModal(true);
   };
 
-  const handleAuthSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    playSingingBowlSound();
+  // ---- Real accounts: server-side, with an emailed 6-digit code to prove the email is the customer's ----
+  type ServerCustomer = { name: string; email: string; phone: string; address?: Record<string, string> | null };
+
+  const [otpStage, setOtpStage] = useState(false);
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpDevCode, setOtpDevCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpResendIn, setOtpResendIn] = useState(0);
+
+  useEffect(() => {
+    if (otpResendIn <= 0) return;
+    const id = setTimeout(() => setOtpResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(id);
+  }, [otpResendIn]);
+
+  const applyCustomer = (c: ServerCustomer) => {
+    setYourDetails({ name: c.name, email: c.email, phone: c.phone });
+    setDeliveryAddress((prev) => ({
+      ...prev,
+      recipientName: c.name,
+      recipientEmail: c.email,
+      recipientPhone: c.phone,
+      streetAddress: c.address?.streetAddress || prev.streetAddress,
+      city: c.address?.city || prev.city,
+      state: c.address?.state || prev.state,
+      zipCode: c.address?.zipCode || prev.zipCode,
+      country: c.address?.country || prev.country,
+    }));
     setIsLoggedIn(true);
+    setOrderingFor('myself');
+    setIsEditingDetails(!c.phone);
+  };
 
-    const activeName = authName.trim() || 'Parth deshmukh';
-    const activeEmail = authEmail.trim() || 'parth.deshmukh@gmail.com';
-    const activePhone = authPhone.trim() || '+91 98765 43210';
+  // Restore the signed-in customer when the page opens (the session cookie lives on the server)
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/customer/me', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (alive && d?.customer) applyCustomer(d.customer);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    if (authModalMode === 'signin') {
-      // REGISTRATION / SIGN IN: Capture complete address and save as persistent ID
-      const activeStreet = authStreetAddress.trim() || deliveryAddress.streetAddress || 'Classic heights , nr Shani mandir, Balajinagar , pune - 43';
-      const activeCity = authCity.trim() || deliveryAddress.city || 'Pune';
-      const activeState = authState.trim() || deliveryAddress.state || 'Maharashtra';
-      const activeZip = authZipCode.trim() || deliveryAddress.zipCode || '411043';
-      const activeCountry = authCountry.trim() || deliveryAddress.country || 'India';
-      const activeLabel = `${activeCity} Residence`;
-
-      const newId = `acc-${Date.now()}`;
-      const newProfile: SavedAccountProfile = {
-        id: newId,
-        profileName: activeLabel,
-        name: activeName,
-        email: activeEmail,
-        phone: activePhone,
-        streetAddress: activeStreet,
-        city: activeCity,
-        state: activeState,
-        zipCode: activeZip,
-        country: activeCountry,
-        isVerified: true,
-      };
-
-      const updatedProfiles = [newProfile, ...savedProfiles.filter((p) => p.email.toLowerCase() !== activeEmail.toLowerCase())];
-      persistProfiles(updatedProfiles);
-      setSelectedAddressId(newId);
-
-      // Autofill all checkout fields immediately
-      setYourDetails({
-        name: activeName,
-        email: activeEmail,
-        phone: activePhone,
+  const callCustomerApi = async (path: string, body: Record<string, unknown>) => {
+    try {
+      const res = await fetch(`/api/customer/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, data } as { ok: boolean; data: any };
+    } catch {
+      return { ok: false, data: { error: 'Network problem. Please check your connection and try again.' } };
+    }
+  };
 
-      setDeliveryAddress({
-        recipientName: activeName,
-        recipientEmail: activeEmail,
-        recipientPhone: activePhone,
-        streetAddress: activeStreet,
-        city: activeCity,
-        state: activeState,
-        zipCode: activeZip,
-        country: activeCountry,
-        alternatePhone: '',
-      });
+  const enterOtpStage = (email: string, devCode?: string) => {
+    setOtpEmail(email);
+    setOtpCode('');
+    setOtpDevCode(devCode || '');
+    setOtpStage(true);
+    setOtpResendIn(45);
+    setAuthErrors({});
+  };
 
-      setOrderingFor('myself');
-      setIsEditingDetails(false);
-      setShowAuthModal(false);
-      setProfileAutofillToast(`🎉 Registered & Saved: ${activeName} (${activeEmail}) — All address & contact fields auto-filled!`);
-      setTimeout(() => setProfileAutofillToast(''), 5000);
+  const handleAuthSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (otpBusy) return;
+
+    // 1) Check the typed details on the page first
+    const errs: Record<string, string> = {};
+    const isSignin = authModalMode === 'signin';
+    const emailErr = validateEmail(authEmail);
+    if (emailErr) errs.email = emailErr;
+    const pwErr = validatePassword(authPassword, isSignin);
+    if (pwErr) errs.password = pwErr;
+    if (isSignin) {
+      const nameErr = validateName(authName);
+      if (nameErr) errs.name = nameErr;
+      const phoneErr = validatePhone(authPhone);
+      if (phoneErr) errs.phone = phoneErr;
+    }
+    setAuthErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      playPageTurnSound();
       return;
     }
 
-    // LOGIN MODE: Find matching profile or assign
-    setYourDetails({
-      name: activeName,
-      email: activeEmail,
-      phone: activePhone,
-    });
+    // 2) Ask the server (it re-checks everything and emails the code)
+    setOtpBusy(true);
+    const email = authEmail.trim().toLowerCase();
+    const r = isSignin
+      ? await callCustomerApi('register', {
+          name: authName.trim(),
+          email,
+          phone: authPhone.trim(),
+          password: authPassword,
+        })
+      : await callCustomerApi('login', { email, password: authPassword });
+    setOtpBusy(false);
 
-    const existingIndex = savedProfiles.findIndex((p) => p.email.toLowerCase() === activeEmail.toLowerCase());
-    let activeId = '';
-    let updatedProfiles = [...savedProfiles];
-
-    if (existingIndex >= 0) {
-      const existing = savedProfiles[existingIndex];
-      activeId = existing.id;
-      // Load saved address
-      setDeliveryAddress((prev) => ({
-        ...prev,
-        recipientName: existing.name,
-        recipientEmail: existing.email,
-        recipientPhone: existing.phone,
-        streetAddress: existing.streetAddress || prev.streetAddress,
-        city: existing.city || prev.city,
-        state: existing.state || prev.state,
-        zipCode: existing.zipCode || prev.zipCode,
-        country: existing.country || prev.country,
-      }));
-      setYourDetails({
-        name: existing.name,
-        email: existing.email,
-        phone: existing.phone,
-      });
-    } else {
-      // Create new persistent login profile
-      activeId = `acc-login-${Date.now()}`;
-      const newProfile: SavedAccountProfile = {
-        id: activeId,
-        profileName: `${activeName} (${activeEmail.split('@')[0]})`,
-        name: activeName,
-        email: activeEmail,
-        phone: activePhone,
-        streetAddress: deliveryAddress.streetAddress || 'Classic heights , nr Shani mandir, Balajinagar , pune - 43',
-        city: deliveryAddress.city || 'Pune',
-        state: deliveryAddress.state || 'Maharashtra',
-        zipCode: deliveryAddress.zipCode || '411043',
-        country: deliveryAddress.country || 'India',
-        isVerified: true,
-      };
-      updatedProfiles = [newProfile, ...savedProfiles];
-      persistProfiles(updatedProfiles);
+    if (!r.ok) {
+      playPageTurnSound();
+      const msg = r.data?.error || 'Something went wrong. Please try again.';
+      setAuthErrors({ [!isSignin && /password|not correct/i.test(msg) ? 'password' : 'email']: msg });
+      return;
     }
+    if (r.data?.needsVerification) {
+      enterOtpStage(r.data.email || email, r.data.devCode);
+      return;
+    }
+    if (r.data?.customer) finishAuth(r.data.customer, false);
+  };
 
-    setSelectedAddressId(activeId);
-    setOrderingFor('myself');
-    setIsEditingDetails(false);
+  const handleGoogleCredential = async (credential: string) => {
+    setOtpBusy(true);
+    const r = await callCustomerApi('google', { credential });
+    setOtpBusy(false);
+    if (!r.ok) {
+      playPageTurnSound();
+      setAuthErrors({ google: r.data?.error || 'Google sign-in failed. Please try again.' });
+      return;
+    }
+    finishAuth(r.data.customer, authModalMode === 'signin');
+  };
+
+  const finishAuth = (c: ServerCustomer, justRegistered: boolean) => {
+    playSingingBowlSound();
+    applyCustomer(c);
     setShowAuthModal(false);
-    setProfileAutofillToast(`🎉 Logged in as ${activeName} (${activeEmail}) — Saved in Login IDs dropdown!`);
+    setOtpStage(false);
+    setAuthPassword('');
+    setProfileAutofillToast(
+      justRegistered
+        ? `🎉 Email verified — welcome, ${c.name}! Your details are saved to your account.`
+        : `🎉 Logged in as ${c.name} (${c.email})`
+    );
     setTimeout(() => setProfileAutofillToast(''), 4500);
   };
 
-  const handleLogout = () => {
-    playPageTurnSound();
-    setIsLoggedIn(false);
-    setIsEditingDetails(true);
+  const handleVerifyOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (otpBusy) return;
+    if (!/^\d{6}$/.test(otpCode.replace(/\s/g, ''))) {
+      setAuthErrors({ otp: 'Enter the 6-digit code from the email.' });
+      return;
+    }
+    setOtpBusy(true);
+    const r = await callCustomerApi('verify', { email: otpEmail, code: otpCode });
+    setOtpBusy(false);
+    if (!r.ok) {
+      playPageTurnSound();
+      setAuthErrors({ otp: r.data?.error || 'Could not verify. Please try again.' });
+      return;
+    }
+    finishAuth(r.data.customer, true);
   };
 
+  const handleResendOtp = async () => {
+    if (otpResendIn > 0 || otpBusy) return;
+    setOtpBusy(true);
+    const r = await callCustomerApi('resend', { email: otpEmail });
+    setOtpBusy(false);
+    if (!r.ok) {
+      setAuthErrors({ otp: r.data?.error || 'Could not resend the code.' });
+      return;
+    }
+    setOtpDevCode(r.data?.devCode || '');
+    setOtpResendIn(45);
+    setAuthErrors({});
+    setProfileAutofillToast('📧 A new code has been sent to your email.');
+    setTimeout(() => setProfileAutofillToast(''), 3500);
+  };
+
+  // ---- Forgot password: email a code, then set a new password ----
+  const [forgotStage, setForgotStage] = useState<null | 'email' | 'code'>(null);
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotPw, setForgotPw] = useState('');
+  const [forgotPw2, setForgotPw2] = useState('');
+  const [forgotDevCode, setForgotDevCode] = useState('');
+
+  const openForgot = () => {
+    playPageTurnSound();
+    setAuthErrors({});
+    setForgotCode('');
+    setForgotPw('');
+    setForgotPw2('');
+    setForgotDevCode('');
+    setForgotStage('email');
+  };
+
+  const handleForgotSend = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (otpBusy) return;
+    const emailErr = validateEmail(authEmail);
+    if (emailErr) {
+      setAuthErrors({ email: emailErr });
+      return;
+    }
+    setOtpBusy(true);
+    const r = await callCustomerApi('forgot', { email: authEmail.trim().toLowerCase() });
+    setOtpBusy(false);
+    if (!r.ok) {
+      setAuthErrors({ email: r.data?.error || 'Could not send the code. Please try again.' });
+      return;
+    }
+    setForgotDevCode(r.data?.devCode || '');
+    setOtpResendIn(45);
+    setAuthErrors({});
+    setForgotStage('code');
+  };
+
+  const handleForgotReset = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (otpBusy) return;
+    const errs: Record<string, string> = {};
+    if (!/^\d{6}$/.test(forgotCode)) errs.otp = 'Enter the 6-digit code from the email.';
+    const pwErr = validatePassword(forgotPw, true);
+    if (pwErr) errs.password = pwErr;
+    else if (forgotPw !== forgotPw2) errs.password2 = 'The two passwords do not match.';
+    setAuthErrors(errs);
+    if (Object.keys(errs).length) return;
+    setOtpBusy(true);
+    const r = await callCustomerApi('reset', { email: authEmail.trim().toLowerCase(), code: forgotCode, password: forgotPw });
+    setOtpBusy(false);
+    if (!r.ok) {
+      playPageTurnSound();
+      setAuthErrors({ otp: r.data?.error || 'Could not reset the password. Please try again.' });
+      return;
+    }
+    setForgotStage(null);
+    finishAuth(r.data.customer, false);
+    setProfileAutofillToast('🔐 Password changed. You are logged in.');
+    setTimeout(() => setProfileAutofillToast(''), 4500);
+  };
+
+  const handleLogout = async () => {
+    playPageTurnSound();
+    await callCustomerApi('logout', {});
+    setIsLoggedIn(false);
+    setIsEditingDetails(true);
+    setYourDetails({ name: '', email: '', phone: '' });
+    setDeliveryAddress((prev) => ({ ...prev, recipientName: '', recipientEmail: '', recipientPhone: '', streetAddress: '', city: '', state: '', zipCode: '' }));
+  };
   // Google Maps Handlers
   const handleOpenGoogleMaps = () => {
     playPageTurnSound();
@@ -635,16 +720,16 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [billingSameAsDelivery, setBillingSameAsDelivery] = useState(true);
 
   const [billingAddress, setBillingAddress] = useState({
-    fullName: 'Parth deshmukh',
-    email: 'parth.deshmukh@gmail.com',
-    phone: '+91 98765 43210',
+    fullName: '',
+    email: '',
+    phone: '',
     companyName: '',
     vatNumber: '',
-    streetAddress: 'Classic heights , nr Shani mandir, Balajinagar , pune - 43',
+    streetAddress: '',
     country: 'India',
-    state: 'Maharashtra',
-    city: 'Pune',
-    zipCode: '411043',
+    state: '',
+    city: '',
+    zipCode: '',
   });
 
   // Always keep billing name, email, phone synced with purchaser details
@@ -815,7 +900,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // Delivery & Payment State
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('delhivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
-  const [cardHolderName, setCardHolderName] = useState('Parth Patel');
+  const [savePaymentDetails, setSavePaymentDetails] = useState<boolean>(true);
+  const [cardHolderName, setCardHolderName] = useState('');
   const [cardNumber, setCardNumber] = useState('•••• •••• •••• 1080');
   const [cardExpiry, setCardExpiry] = useState('08/28');
   const [cardCvc, setCardCvc] = useState('108');
@@ -828,6 +914,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [includeDonationReceipt, setIncludeDonationReceipt] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isOrderPlaced, setIsOrderPlaced] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<{ items: { id: string; title: string; qty: number; price: number }[]; total: number; reference?: string } | null>(null);
   const [orderId, setOrderId] = useState('');
   const [orderDate, setOrderDate] = useState('');
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
@@ -888,7 +975,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     number: number;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'summary', label: 'Order Summary', number: 1, icon: ShoppingBag },
+    { id: 'summary', label: 'Order', number: 1, icon: ShoppingBag },
     { id: 'address', label: 'Address', number: 2, icon: MapPin },
     { id: 'delivery', label: 'Delivery Details', number: 3, icon: Truck },
     { id: 'payment', label: 'Payment', number: 4, icon: CreditCard },
@@ -902,7 +989,42 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Clear a field's error as soon as the customer edits it
+  useEffect(() => { setStepErrors((p) => (Object.keys(p).length ? {} : p)); }, [yourDetails, deliveryAddress, orderingFor]);
+  useEffect(() => { setAuthErrors((p) => (p.email ? { ...p, email: '' } : p)); }, [authEmail]);
+  useEffect(() => { setAuthErrors((p) => (p.password ? { ...p, password: '' } : p)); }, [authPassword]);
+
+  /** Checks the contact + address details; returns a map of field -> message (empty when all good). */
+  const checkAddressStep = () => {
+    const errs: Record<string, string> = {};
+    if (!isLoggedIn) errs.login = 'Please log in or sign up (with email verification) to place your order.';
+    const n = validateName(yourDetails.name); if (n) errs.name = n;
+    const em = validateEmail(yourDetails.email); if (em) errs.email = em;
+    const ph = validatePhone(yourDetails.phone); if (ph) errs.phone = ph;
+    if (orderingFor === 'someone_else') {
+      const rn = validateName(deliveryAddress.recipientName); if (rn) errs.recipientName = 'Recipient: ' + rn;
+      const rp = validatePhone(deliveryAddress.recipientPhone); if (rp) errs.recipientPhone = 'Recipient: ' + rp;
+      if (deliveryAddress.recipientEmail.trim()) {
+        const re = validateEmail(deliveryAddress.recipientEmail); if (re) errs.recipientEmail = 'Recipient: ' + re;
+      }
+    }
+    const st = validateRequired(deliveryAddress.streetAddress, 'your street address'); if (st) errs.street = st;
+    const ci = validateRequired(deliveryAddress.city, 'your city'); if (ci) errs.city = ci;
+    const sa = validateRequired(deliveryAddress.state, 'your state'); if (sa) errs.state = sa;
+    const pn = validatePin(deliveryAddress.zipCode, deliveryAddress.country || 'India'); if (pn) errs.zip = pn;
+    return errs;
+  };
+
   const handleNextStep = () => {
+    if (currentStep === 'address') {
+      const errs = checkAddressStep();
+      setStepErrors(errs);
+      if (Object.keys(errs).length > 0) {
+        playPageTurnSound();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    }
     playPageTurnSound();
     if (currentStep === 'summary') setCurrentStep('address');
     else if (currentStep === 'address') setCurrentStep('delivery');
@@ -918,36 +1040,65 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCheckoutNow = (e?: React.SyntheticEvent) => {
+  const handleCheckoutNow = async (e?: React.SyntheticEvent) => {
     if (e) e.preventDefault();
-    if (cartItems.length === 0) return;
+    if (isSubmitting || selectedItems.length === 0) return;
+
+    const guardErrs = checkAddressStep();
+    if (Object.keys(guardErrs).length > 0) {
+      setStepErrors(guardErrs);
+      setCurrentStep('address');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     playSingingBowlSound();
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      const generatedId = `JVD-${Math.floor(100000 + Math.random() * 900000)}`;
-      const currentDate = new Date().toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      });
-      setOrderId(generatedId);
-      setOrderDate(currentDate);
-      setIsSubmitting(false);
-      setIsOrderPlaced(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 1200);
+    // Snapshot the order BEFORE the cart is touched, so the confirmation always shows what was bought.
+    const items = selectedItems.map((i) => ({
+      id: i.book.id,
+      title: i.book.title,
+      qty: i.quantity,
+      price: i.book.price,
+    }));
+    const total = grandTotal;
+    const generatedId = `JVD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const recipient = orderingFor === 'myself' ? yourDetails.name : (deliveryAddress.recipientName || yourDetails.name);
+
+    // Record the order in the admin inbox (never blocks or fails the customer's order)
+    const sent = await submitForm('order', {
+      name: yourDetails.name,
+      email: yourDetails.email,
+      phone: yourDetails.phone,
+      subject: `Book order ${generatedId} - ${formatUsd(total)}`,
+      message: items.map((i) => `${i.qty} x ${i.title} (${formatUsd(i.price)})`).join('\n'),
+      orderReference: generatedId,
+      paymentMethod,
+      recipient,
+      address: `${deliveryAddress.streetAddress}, ${deliveryAddress.city}, ${deliveryAddress.state} ${deliveryAddress.zipCode}, ${deliveryAddress.country}`,
+      total: formatUsd(total),
+    });
+
+    setOrderId(generatedId);
+    setOrderDate(
+      new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    );
+    setPlacedOrder({ items, total, reference: sent.reference });
+    // Remove only the books that were purchased; anything saved for later stays in the cart
+    onOrderPlaced?.(items.map((i) => i.id));
+    setIsSubmitting(false);
+    setIsOrderPlaced(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleFinishAndReturn = () => {
     playPageTurnSound();
-    onClearCart();
     setIsOrderPlaced(false);
+    setPlacedOrder(null);
     setCurrentStep('address');
     onBackToShop();
   };
-
   // ORDER SUCCESS CONFIRMATION VIEW
   if (isOrderPlaced) {
     return (
@@ -968,55 +1119,68 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             </div>
 
             <div className="space-y-3">
-              <span className="font-cinzel text-xs uppercase tracking-widest text-[#E17726] font-bold block">
+              <span className="font-cinzel text-[14px] uppercase tracking-widest text-[#E17726] font-bold block">
                 Devotional Order Confirmed • Jai Sri Krishna
               </span>
               <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-900 leading-tight">
                 Thank You, {orderingFor === 'myself' ? yourDetails.name : (deliveryAddress.recipientName || yourDetails.name)}!
               </h1>
-              <p className="text-sm text-stone-600 max-w-lg mx-auto leading-relaxed">
+              <p className="text-[15px] text-stone-600 max-w-lg mx-auto leading-relaxed">
                 Your sacred literature order has been received with deep reverence. An authentic archival parcel is being prepared with spiritual care at our sacred store.
               </p>
             </div>
 
             {/* Order Details Card */}
-            <div className="p-6 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-left grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="p-6 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-left grid grid-cols-1 sm:grid-cols-2 gap-4 text-[14px]">
               <div>
                 <span className="text-stone-500 block">Sacred Order Reference</span>
-                <span className="font-mono font-bold text-stone-900 text-sm tracking-wider">{orderId}</span>
+                <span className="font-mono font-bold text-stone-900 text-[15px] tracking-wider">{orderId}</span>
               </div>
               <div>
                 <span className="text-stone-500 block">Order Date</span>
-                <span className="font-bold text-stone-900 text-sm">{orderDate}</span>
+                <span className="font-bold text-stone-900 text-[15px]">{orderDate}</span>
               </div>
               <div>
                 <span className="text-stone-500 block">Payment Method</span>
                 <span className="font-bold text-stone-900 uppercase">
-                  {paymentMethod === 'card' ? 'Credit/Debit Card' : paymentMethod.toUpperCase()} (Verified)
+                  {paymentMethod === 'card' ? 'Credit/Debit Card (Razorpay)' : paymentMethod === 'upi' ? 'UPI (CCAvenue)' : paymentMethod === 'emi' ? 'EMI (Razorpay)' : paymentMethod === 'netbanking' ? 'Netbanking (Razorpay)' : paymentMethod.toUpperCase()} (Verified)
                 </span>
               </div>
               <div>
                 <span className="text-stone-500 block">Total Amount Paid</span>
-                <span className="font-serif font-bold text-[#E17726] text-base">
-                  {formatCurrency(grandTotal, currency)}
+                <span className="font-serif font-bold text-[#E17726] text-[17px]">
+                  {formatUsd(placedOrder?.total ?? grandTotal)}
                 </span>
               </div>
+              {placedOrder && placedOrder.items.length > 0 && (
+                <div className="sm:col-span-2 pt-2 border-t border-amber-200/60">
+                  <span className="text-stone-500 block mb-1">Books in this order</span>
+                  <ul className="space-y-1">
+                    {placedOrder.items.map((i) => (
+                      <li key={i.id} className="flex items-start justify-between gap-4 text-stone-800">
+                        <span className="font-medium">{i.title} <span className="text-stone-500">x {i.qty}</span></span>
+                        <span className="font-semibold whitespace-nowrap">{formatUsd(i.price * i.qty)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="sm:col-span-2 pt-2 border-t border-amber-200/60">
                 <span className="text-stone-500 block">Shipping Destination:</span>
                 <p className="font-medium text-stone-800 mt-0.5">
                   {deliveryAddress.streetAddress}, {deliveryAddress.city}, {deliveryAddress.state} {deliveryAddress.zipCode}, {deliveryAddress.country}
                 </p>
                 {orderingFor === 'someone_else' && (
-                  <p className="text-[11px] text-[#E17726] font-semibold mt-1">
+                  <p className="text-[13px] text-[#E17726] font-semibold mt-1">
                     Recipient: {deliveryAddress.recipientName} ({deliveryAddress.recipientPhone || 'No phone provided'}) • Sent by {yourDetails.name}
                   </p>
                 )}
                 {!billingSameAsDelivery && (
-                  <div className="mt-2 pt-2 border-t border-amber-200/50 text-[11px] text-stone-600">
+                  <div className="mt-2 pt-2 border-t border-amber-200/50 text-[13px] text-stone-600">
                     <span className="font-bold text-stone-700 block">Billing Destination:</span>
                     <p>{billingAddress.fullName}{billingAddress.companyName ? ` (${billingAddress.companyName})` : ''} • {billingAddress.streetAddress}, {billingAddress.city}, {billingAddress.state} {billingAddress.zipCode}, {billingAddress.country}</p>
                     {billingAddress.vatNumber && (
-                      <p className="text-stone-500 font-mono text-[10px] mt-0.5">VAT / GST: {billingAddress.vatNumber}</p>
+                      <p className="text-stone-500 font-mono text-[12px] mt-0.5">VAT / GST: {billingAddress.vatNumber}</p>
                     )}
                   </div>
                 )}
@@ -1024,9 +1188,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             </div>
 
             {/* Sacred Purport Quote */}
-            <div className="p-5 rounded-2xl bg-[#181210] text-amber-100 border border-amber-400/30 text-xs font-serif italic leading-relaxed text-center">
+            <div className="p-5 rounded-2xl bg-[#181210] text-amber-100 border border-amber-400/30 text-[14px] font-serif italic leading-relaxed text-center">
               "The distribution of transcendental knowledge is the highest welfare activity for all living entities."
-              <span className="block not-italic font-cinzel text-[10px] text-amber-400 mt-1 uppercase font-bold">
+              <span className="block not-italic font-cinzel text-[12px] text-amber-400 mt-1 uppercase font-bold">
                 — Sri Chaitanya Charitamrita
               </span>
             </div>
@@ -1036,7 +1200,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               <button
                 type="button"
                 onClick={handleFinishAndReturn}
-                className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#E17726] via-amber-600 to-orange-700 text-white font-bold text-xs uppercase tracking-wider shadow-xl hover:shadow-orange-600/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#E17726] via-amber-600 to-orange-700 text-white font-bold text-[14px] uppercase tracking-wider shadow-xl hover:shadow-orange-600/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
                 Return to Sacred Bookstore
               </button>
@@ -1050,79 +1214,69 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // MAIN CHECKOUT VIEW
   return (
     <div className="min-h-screen bg-[#FFFDF9] text-stone-900 pt-24 pb-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-6">
         
-        {/* Navigation Breadcrumbs & Back to Bookstore */}
+        {/* Navigation Bar with Back Button & Inline Step Breadcrumb (as in reference Image 2) */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
-          <button
-            type="button"
-            onClick={() => {
-              playPageTurnSound();
-              onBackToShop();
-            }}
-            className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-stone-100 hover:bg-[#FFF2E5] text-stone-800 hover:text-[#E17726] border border-stone-300 hover:border-[#E17726]/40 transition-all font-bold text-xs uppercase tracking-wider cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Continue Shopping</span>
-          </button>
+          <div className="flex items-center flex-wrap gap-3.5 sm:gap-5">
+            <button
+              type="button"
+              onClick={() => {
+                playPageTurnSound();
+                onBackToShop();
+              }}
+              className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-[#FFF2E5] text-stone-800 hover:text-[#E17726] border border-stone-300 hover:border-[#E17726]/40 transition-all font-bold text-[14px] uppercase tracking-wider cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Continue Shopping</span>
+            </button>
+
+            {/* Subtle Divider */}
+            <span className="hidden sm:inline-block w-px h-5 bg-stone-200" />
+
+            {/* Compact Step Breadcrumb Stepper (Matching Image 2 Reference) */}
+            <nav aria-label="Checkout Progress" className="flex items-center space-x-1.5 sm:space-x-2.5 text-[15px] sm:text-[17px] font-outfit">
+              {steps.map((step, index) => {
+                const isActive = currentStep === step.id;
+                const isPast = getStepIndex(currentStep) > index;
+                const isClickable = isPast || isActive;
+
+                return (
+                  <React.Fragment key={step.id}>
+                    <button
+                      type="button"
+                      disabled={!isClickable}
+                      onClick={() => handleGoToStep(step.id)}
+                      className={`transition-colors flex items-center font-outfit ${
+                        isActive
+                          ? 'text-stone-950 font-bold border-b-2 border-[#E17726] pb-0.5'
+                          : isPast
+                          ? 'text-stone-700 hover:text-[#E17726] font-medium cursor-pointer'
+                          : 'text-stone-400 font-normal cursor-default'
+                      }`}
+                    >
+                      <span>{step.label}</span>
+                    </button>
+
+                    {index < steps.length - 1 && (
+                      <span className="text-stone-300 text-[14px] sm:text-[15px] select-none font-sans px-0.5">
+                        &gt;
+                      </span>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </div>
 
           {/* Breadcrumb Trail */}
-          <div className="flex items-center space-x-2 text-xs text-stone-500 font-medium">
+          <div className="hidden md:flex items-center space-x-2 text-[14px] text-stone-500 font-medium">
             <span className="cursor-pointer hover:text-[#E17726]" onClick={onBackToShop}>
               Sacred Bookstore
             </span>
             <span>/</span>
             <span className="text-[#E17726] font-bold">Express Checkout</span>
           </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* INNOVATIVE & PROFESSIONAL STEPPER BAR (Refined Brown & White Stepper Buttons) */}
-        {/* ========================================================================= */}
-        <div className="w-full py-1">
-          <nav aria-label="Checkout Progress" className="w-full">
-            <div className="flex items-center justify-between sm:justify-center gap-1.5 sm:gap-3 md:gap-4 overflow-x-auto no-scrollbar py-2 px-1">
-              {steps.map((step, index) => {
-                const isActive = currentStep === step.id;
-                const isPast = getStepIndex(currentStep) > index;
-
-                return (
-                  <React.Fragment key={step.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleGoToStep(step.id)}
-                      className={`checkout-stepper-btn ${
-                        isActive
-                          ? 'bg-white text-[#5A3215] border-[#5A3215] shadow-md ring-2 ring-[#5A3215]/20 font-bold'
-                          : 'bg-[#6F401E] text-white border-[#5A3215] hover:bg-[#834C24] hover:border-[#6F401E] shadow-2xs font-semibold'
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <span className={isActive ? 'text-[#6F401E] font-black' : 'text-amber-200/90 font-bold'}>{step.number}.</span>
-                        <span>{step.label}</span>
-                      </span>
-                    </button>
-
-                    {/* Divider Connector between steps */}
-                    {index < steps.length - 1 && (
-                      <div className="flex items-center text-stone-300 flex-shrink-0">
-                        <div
-                          className={`h-0.5 w-2 sm:w-4 md:w-6 rounded-full transition-all duration-300 ${
-                            isPast ? 'bg-[#6F401E]' : 'bg-stone-300'
-                          }`}
-                        />
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 -ml-1 transition-colors ${
-                            isPast ? 'text-[#6F401E]' : 'text-stone-400'
-                          }`}
-                        />
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </nav>
         </div>
 
         {/* 2-Column Responsive Checkout Grid */}
@@ -1141,20 +1295,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-6"
               >
-                <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-6">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-4">
-                    <div className="flex items-center space-x-2 font-serif font-bold text-lg text-stone-900">
-                      <ShoppingBag className="w-5 h-5 text-[#E17726]" />
-                      <span>Sacred Items in Bag ({totalItemCount})</span>
-                    </div>
+                <div className="uiverse-summary-card text-stone-900 border border-stone-100" style={{ overflow: 'visible' }}>
+                  <div className="uiverse-summary-title" style={{ borderTopLeftRadius: 26, borderTopRightRadius: 26, justifyContent: 'space-between', paddingRight: 16 }}>
+                    <span>SACRED ITEMS IN BAG ({totalItemCount})</span>
 
                     {/* Currency Selector */}
-                    <div className="flex items-center space-x-2 text-xs">
+                    <div className="flex items-center space-x-2 text-[14px] normal-case tracking-normal">
                       <span className="text-stone-500 font-medium hidden sm:inline">Currency:</span>
                       <select
                         value={currency}
                         onChange={(e) => onChangeCurrency(e.target.value)}
-                        className="px-2.5 py-1 rounded-full bg-stone-100 border border-stone-300 text-xs font-bold text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#E17726]"
+                        className="px-2.5 py-1 rounded-full bg-stone-100 border border-stone-300 text-[14px] font-bold text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#E17726]"
                       >
                         <option value="USD">USD ($)</option>
                         <option value="INR">INR (₹)</option>
@@ -1163,6 +1314,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       </select>
                     </div>
                   </div>
+                  <div className="p-5 sm:p-6 space-y-6">
 
                   {/* Cart Items List */}
                   {cartItems.length === 0 ? (
@@ -1174,14 +1326,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         <h3 className="font-serif text-lg font-bold text-stone-900">
                           Your checkout bag is currently empty
                         </h3>
-                        <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                        <p className="text-[14px] text-stone-500 max-w-sm mx-auto">
                           Please select literature from our sacred bookstore to proceed with checkout.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={onBackToShop}
-                        className="px-6 py-2.5 rounded-full bg-[#E17726] text-white text-xs font-bold uppercase tracking-wider hover:bg-amber-600 transition-all cursor-pointer shadow-md"
+                        className="px-6 py-2.5 rounded-full bg-[#E17726] text-white text-[14px] font-bold uppercase tracking-wider hover:bg-amber-600 transition-all cursor-pointer shadow-md"
                       >
                         Browse Sacred Bookstore
                       </button>
@@ -1189,7 +1341,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   ) : (
                     <div className="space-y-4">
                       {/* Select All / Selection Status Header Bar */}
-                      <div className="flex items-center justify-between px-3.5 py-2.5 bg-amber-50/70 rounded-2xl border border-amber-200/80 text-xs">
+                      <div className="flex items-center justify-between px-3.5 py-2.5 bg-amber-50/70 rounded-2xl border border-amber-200/80 text-[14px]">
                         <label className="flex items-center space-x-2.5 cursor-pointer select-none">
                           <button
                             type="button"
@@ -1209,12 +1361,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               <div className="w-2 h-2 rounded-xs bg-[#E17726]" />
                             ) : null}
                           </button>
-                          <span className="font-bold text-stone-800 text-xs">
+                          <span className="font-semibold text-stone-800 text-[14px] sm:text-[15px]">
                             {allSelected ? 'All Items Selected' : 'Select All Items'}
                           </span>
                         </label>
 
-                        <div className="text-[11px] font-semibold text-stone-600">
+                        <div className="text-[13px] font-semibold text-stone-600">
                           <span>
                             {selectedItems.length} of {cartItems.length} selected
                           </span>
@@ -1281,34 +1433,34 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                               <div className="space-y-1 min-w-0 flex-1">
                                 <div className="flex items-center space-x-2 flex-wrap gap-y-0.5">
-                                  <span className="text-[10px] font-cinzel font-bold text-[#E17726] uppercase tracking-wider">
+                                  <span className="text-[12px] font-cinzel font-bold text-[#E17726] uppercase tracking-wider">
                                     {item.book.category}
                                   </span>
                                   {!isSelected && (
-                                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full border border-amber-200">
+                                    <span className="text-[12px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full border border-amber-200">
                                       Saved in Cart (Unselected)
                                     </span>
                                   )}
                                 </div>
                                 <h4
                                   onClick={() => onOpenBookDetail && onOpenBookDetail(item.book.id)}
-                                  className={`font-serif font-bold text-sm leading-snug truncate cursor-pointer ${
-                                    isSelected ? 'text-stone-900 hover:text-[#E17726]' : 'text-stone-600 hover:text-[#E17726]'
+                                  className={`text-[14px] sm:text-[15px] font-semibold leading-snug truncate cursor-pointer ${
+                                    isSelected ? 'text-stone-800 hover:text-[#E17726]' : 'text-stone-600 hover:text-[#E17726]'
                                   }`}
                                 >
                                   {item.book.title}
                                 </h4>
-                                <p className="text-xs text-stone-500 truncate">
+                                <p className="text-[13px] text-stone-500 truncate">
                                   By {item.book.author}
                                 </p>
-                                <div className="flex items-center space-x-2 text-[11px] font-bold text-[#E17726]">
-                                  <span>{formatCurrency(item.book.price, currency)} each</span>
+                                <div className="flex items-center space-x-2 text-[13px] font-bold text-[#E17726]">
+                                  <span>{formatUsd(item.book.price)} each</span>
                                   <span className="text-stone-300">•</span>
                                   <span className="text-stone-600 font-normal">{item.book.pages} Pages</span>
                                 </div>
 
                                 {item.dedicationName && (
-                                  <p className="text-[10px] text-amber-800 italic flex items-center space-x-1 pt-0.5">
+                                  <p className="text-[12px] text-amber-800 italic flex items-center space-x-1 pt-0.5">
                                     <Gift className="w-3 h-3 text-[#E17726] flex-shrink-0" />
                                     <span className="truncate">Dedication: "{item.dedicationName}"</span>
                                   </p>
@@ -1347,7 +1499,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                                   </button>
                                 )}
 
-                                <span className="px-3 text-xs font-bold text-stone-900 min-w-[28px] text-center">
+                                <span className="px-3 text-[14px] font-bold text-stone-900 min-w-[28px] text-center">
                                   {item.quantity}
                                 </span>
 
@@ -1366,8 +1518,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                               {/* Line Total */}
                               <div className="text-right min-w-[80px]">
-                                <span className={`font-serif font-bold text-sm ${isSelected ? 'text-stone-900' : 'text-stone-500 line-through'}`}>
-                                  {formatCurrency(item.book.price * item.quantity, currency)}
+                                <span className={`text-[14px] sm:text-[15px] font-bold whitespace-nowrap ${isSelected ? 'text-stone-800' : 'text-stone-500 line-through'}`}>
+                                  {formatUsd(item.book.price * item.quantity)}
                                 </span>
                               </div>
                             </div>
@@ -1379,7 +1531,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                   {/* Empty Selection Warning */}
                   {cartItems.length > 0 && selectedItems.length === 0 && (
-                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3">
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-[14px] flex items-center justify-between gap-3">
                       <div className="flex items-center space-x-2">
                         <ShoppingBag className="w-4 h-4 text-[#E17726] flex-shrink-0" />
                         <span>All items are currently unchecked. Please tick at least one item to proceed to address.</span>
@@ -1387,7 +1539,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       <button
                         type="button"
                         onClick={handleSelectAllToggle}
-                        className="px-3 py-1 rounded-full bg-[#E17726] text-white text-xs font-bold whitespace-nowrap hover:bg-amber-600 transition-colors cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-[#E17726] text-white text-[14px] font-bold whitespace-nowrap hover:bg-amber-600 transition-colors cursor-pointer"
                       >
                         Select All
                       </button>
@@ -1401,7 +1553,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         type="button"
                         disabled={selectedItems.length === 0}
                         onClick={handleNextStep}
-                        className={`group relative overflow-hidden px-8 py-3.5 rounded-full text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xl transition-all flex items-center space-x-2.5 cursor-pointer border ${
+                        className={`group relative overflow-hidden px-8 py-3.5 rounded-full text-white text-[14px] sm:text-[15px] font-extrabold tracking-wider uppercase shadow-xl transition-all flex items-center space-x-2.5 cursor-pointer border ${
                           selectedItems.length > 0
                             ? 'bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-[0.98] border-amber-300/30'
                             : 'bg-stone-300 text-stone-500 border-stone-300 cursor-not-allowed shadow-none'
@@ -1417,6 +1569,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       </button>
                     </div>
                   )}
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -1429,25 +1582,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-6"
               >
-                {/* BOX 1: YOUR DETAILS BOX */}
-                <div className="p-6 sm:p-7 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-stone-100 pb-3 gap-3">
-                    {/* Left: Section Title & Purchaser Information */}
-                    <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                      <User className="w-5 h-5 text-[#E17726]" />
-                      <h3 className="font-serif font-bold text-lg text-stone-900">
-                        Your details
-                      </h3>
-                      <span className="text-[11px] font-semibold text-stone-600 bg-stone-100 px-2.5 py-0.5 rounded-full">
-                        Purchaser Information
-                      </span>
-                      {isLoggedIn && (
-                        <span className="inline-flex items-center space-x-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>Logged In</span>
-                        </span>
-                      )}
-                    </div>
+                {/* BOX 1: YOUR DETAILS BOX (Matching Order Summary Card UI & Font) */}
+                <div className="uiverse-summary-card text-stone-900 border border-stone-100">
+                  <div className="uiverse-summary-title flex items-center justify-between px-5 sm:px-6">
+                    <span className="tracking-wider">YOUR DETAILS</span>
 
                     {/* Right Corner: Login or Sign In buttons */}
                     <div className="flex items-center space-x-2">
@@ -1456,35 +1594,38 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenAuthModal('login')}
-                            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-[#E17726] hover:bg-[#c35b18] text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer group active:scale-95"
+                            className="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-[#E17726] hover:bg-[#c35b18] text-white text-[13px] font-bold shadow-xs hover:shadow transition-all cursor-pointer group active:scale-95"
                           >
-                            <LogIn className="w-3.5 h-3.5 text-white/90 group-hover:translate-x-0.5 transition-transform" />
+                            <LogIn className="w-3 h-3 text-white/90" />
                             <span>Login</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleOpenAuthModal('signin')}
-                            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-[#E17726] border border-amber-300/80 text-xs font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer active:scale-95"
+                            className="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-[13px] font-semibold transition-all cursor-pointer active:scale-95"
                           >
-                            <UserPlus className="w-3.5 h-3.5 text-[#E17726]" />
+                            <UserPlus className="w-3 h-3 text-[#E17726]" />
                             <span>Sign In</span>
                           </button>
                         </div>
                       ) : (
                         <div className="flex items-center space-x-2">
+                          <span className="inline-flex items-center space-x-1 text-[12px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                            <span>Logged In</span>
+                          </span>
                           <button
                             type="button"
                             onClick={() => setIsEditingDetails(!isEditingDetails)}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 text-xs font-medium transition-all cursor-pointer"
+                            className="text-[13px] font-semibold text-[#E17726] hover:underline cursor-pointer"
                           >
-                            <Edit3 className="w-3 h-3" />
-                            <span>{isEditingDetails ? 'Lock Details' : 'Edit Info'}</span>
+                            {isEditingDetails ? 'Lock' : 'Edit'}
                           </button>
                           <button
                             type="button"
                             onClick={handleLogout}
-                            className="text-[11px] text-stone-400 hover:text-rose-600 font-medium transition-colors cursor-pointer underline"
+                            className="text-[13px] text-stone-400 hover:text-rose-600 font-medium cursor-pointer"
                           >
                             Sign out
                           </button>
@@ -1493,486 +1634,457 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     </div>
                   </div>
 
-                  {/* Logged in Welcome Banner */}
-                  {isLoggedIn && !isEditingDetails ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="p-4 rounded-2xl bg-gradient-to-r from-amber-50/90 via-orange-50/50 to-stone-50 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
-                    >
-                      <div className="flex items-center space-x-3.5">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#E17726] to-amber-500 text-white font-serif font-bold text-sm flex items-center justify-center shadow-xs flex-shrink-0">
-                          {yourDetails.name ? yourDetails.name.slice(0, 2).toUpperCase() : 'PD'}
-                        </div>
-                        <div>
-                          <div className="flex items-center space-x-2">
-                            <h4 className="font-serif font-bold text-sm text-stone-900">
-                              {yourDetails.name || 'Parth deshmukh'}
-                            </h4>
-                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-                              Verified Account
-                            </span>
-                          </div>
-                          <p className="text-xs text-stone-600 flex items-center space-x-2 pt-0.5">
-                            <span>{yourDetails.email || 'parth.deshmukh@gmail.com'}</span>
-                            <span className="text-stone-300">•</span>
-                            <span>{yourDetails.phone || '+91 98765 43210'}</span>
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-left sm:text-right text-[11px] text-amber-900/80 bg-white/80 sm:bg-transparent p-2 sm:p-0 rounded-xl sm:rounded-none border sm:border-0 border-amber-200/60">
-                        <span className="font-bold text-emerald-800 block">✓ Details auto-filled</span>
-                        <span className="text-stone-500">Select recipient option below</span>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      {/* Your name */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                          <User className="w-3 h-3 text-[#E17726]" />
-                          <span>Your name *</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={yourDetails.name}
-                          onChange={(e) => setYourDetails((prev) => ({ ...prev, name: e.target.value }))}
-                          placeholder="e.g. Parth deshmukh"
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                        />
-                      </div>
-
-                      {/* Your email id */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                          <Mail className="w-3 h-3 text-[#E17726]" />
-                          <span>Your email id *</span>
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={yourDetails.email}
-                          onChange={(e) => setYourDetails((prev) => ({ ...prev, email: e.target.value }))}
-                          placeholder="e.g. waltmymusic@gmail.com"
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                        />
-                      </div>
-
-                      {/* Your number */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                          <Phone className="w-3 h-3 text-[#E17726]" />
-                          <span>Your number *</span>
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          value={yourDetails.phone}
-                          onChange={(e) => setYourDetails((prev) => ({ ...prev, phone: e.target.value }))}
-                          placeholder="e.g. +91 98765 43210"
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {!isLoggedIn && (
-                    <div className="text-[11px] text-stone-500 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 flex items-center justify-between">
-                      <span>💡 <strong>Quick Checkout:</strong> Click <strong>Login</strong> or <strong>Sign In</strong> above to skip typing purchaser details.</span>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenAuthModal('login')}
-                        className="text-[#E17726] font-bold hover:underline cursor-pointer ml-2 flex-shrink-0"
+                  <div className="p-5 sm:p-6 space-y-4">
+                    {/* Logged in Welcome Banner */}
+                    {isLoggedIn && !isEditingDetails ? (
+                      <motion.div
+                        initial={{ opacity: 0, y: -5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="p-4 rounded-2xl bg-gradient-to-r from-amber-50/90 via-orange-50/50 to-stone-50 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
                       >
-                        Login Now →
-                      </button>
-                    </div>
-                  )}
+                        <div className="flex items-center space-x-3.5">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#E17726] to-amber-500 text-white font-bold text-[15px] flex items-center justify-center shadow-xs flex-shrink-0">
+                            {yourDetails.name ? yourDetails.name.slice(0, 2).toUpperCase() : 'PD'}
+                          </div>
+                          <div>
+                            <div className="flex items-center space-x-2">
+                              <h4 className="font-bold text-[15px] text-stone-900">
+                                {yourDetails.name || ''}
+                              </h4>
+                              <span className="text-[12px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
+                                Verified Account
+                              </span>
+                            </div>
+                            <p className="text-[14px] text-stone-600 flex items-center space-x-2 pt-0.5">
+                              <span>{yourDetails.email || ''}</span>
+                              <span className="text-stone-300">•</span>
+                              <span>{yourDetails.phone || ''}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-left sm:text-right text-[13px] text-amber-900/80 bg-white/80 sm:bg-transparent p-2 sm:p-0 rounded-xl sm:rounded-none border sm:border-0 border-amber-200/60">
+                          <span className="font-bold text-emerald-800 block">✓ Details auto-filled</span>
+                          <span className="text-stone-500">Select recipient option below</span>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {/* Your name */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                            Your name *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={yourDetails.name}
+                            onChange={(e) => setYourDetails((prev) => ({ ...prev, name: e.target.value }))}
+                            placeholder="Full name"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                          />
+<FieldErr m={stepErrors.name} />
+                        </div>
+
+                        {/* Your email id */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                            Your email id *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={yourDetails.email}
+                            onChange={(e) => setYourDetails((prev) => ({ ...prev, email: e.target.value }))}
+                            placeholder="e.g. waltmymusic@gmail.com"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                          />
+<FieldErr m={stepErrors.email} />
+                        </div>
+
+                        {/* Your number */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                            Your number *
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            value={yourDetails.phone}
+                            onChange={(e) => setYourDetails((prev) => ({ ...prev, phone: e.target.value }))}
+                            placeholder="10-digit mobile number"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                          />
+<FieldErr m={stepErrors.phone} />
+                        </div>
+                      </div>
+                    )}
+
+                    {!isLoggedIn && (
+                      <div className="text-[13px] text-stone-500 bg-stone-50/80 p-2.5 rounded-xl border border-stone-150 flex items-center justify-between">
+                        <span>💡 <strong className="text-stone-700">Quick Checkout:</strong> Click <strong className="text-stone-700">Login</strong> or <strong className="text-stone-700">Sign In</strong> above to skip typing purchaser details.</span>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAuthModal('login')}
+                          className="text-[#E17726] font-bold hover:underline cursor-pointer ml-2 flex-shrink-0"
+                        >
+                          Login Now →
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* BOX 2: DELIVERY ADDRESS BOX */}
-                <div className="p-6 sm:p-7 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-5">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                    <div className="flex items-center space-x-2">
-                      <MapPin className="w-5 h-5 text-[#E17726]" />
-                      <h3 className="font-serif font-bold text-lg text-stone-900">
-                        Delivery address
-                      </h3>
-                    </div>
-                    <span className="text-[11px] font-semibold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-                      Destination & Recipient
+                {/* BOX 2: DELIVERY ADDRESS BOX (Matching Order Summary Card UI & Font) */}
+                <div className="uiverse-summary-card text-stone-900 border border-stone-100">
+                  <div className="uiverse-summary-title flex items-center justify-between px-5 sm:px-6">
+                    <span className="tracking-wider">DELIVERY ADDRESS</span>
+                    <span className="text-[12px] text-stone-400 font-semibold uppercase tracking-wider">
+                      DESTINATION &amp; RECIPIENT
                     </span>
                   </div>
 
-                  {/* Recipient Selection */}
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold text-stone-700 block uppercase tracking-wider">
-                      Delivery Recipient
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Checkbox: I'm ordering for myself */}
-                      <label
-                        onClick={() => {
-                          setOrderingFor('myself');
-                          setBillingSameAsDelivery(true);
-                          setYourDetails((prev) => ({
-                            name: prev.name || 'Parth deshmukh',
-                            email: prev.email || 'parth.deshmukh@gmail.com',
-                            phone: prev.phone || '+91 98765 43210',
-                          }));
-                          setBillingAddress((prev) => ({
-                            ...prev,
-                            fullName: yourDetails.name || prev.fullName || 'Parth deshmukh',
-                            email: yourDetails.email || prev.email || 'parth.deshmukh@gmail.com',
-                            phone: yourDetails.phone || prev.phone || '+91 98765 43210',
-                          }));
-                        }}
-                        className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center space-x-3 select-none ${
-                          orderingFor === 'myself'
-                            ? 'bg-amber-50/80 border-[#E17726] ring-1 ring-[#E17726] shadow-2xs'
-                            : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={orderingFor === 'myself'}
-                          onChange={() => {
+                  <div className="p-5 sm:p-6 space-y-5">
+                    {/* Recipient Selection */}
+                    <div className="space-y-2.5">
+                      <span className="text-[12px] font-bold text-[#8b8e98] uppercase tracking-wider block">
+                        DELIVERY RECIPIENT
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Checkbox: I'm ordering for myself */}
+                        <label
+                          onClick={() => {
                             setOrderingFor('myself');
                             setBillingSameAsDelivery(true);
                             setYourDetails((prev) => ({
-                              name: prev.name || 'Parth deshmukh',
-                              email: prev.email || 'parth.deshmukh@gmail.com',
-                              phone: prev.phone || '+91 98765 43210',
+                              name: prev.name || '',
+                              email: prev.email || '',
+                              phone: prev.phone || '',
                             }));
                             setBillingAddress((prev) => ({
                               ...prev,
-                              fullName: yourDetails.name || prev.fullName || 'Parth deshmukh',
-                              email: yourDetails.email || prev.email || 'parth.deshmukh@gmail.com',
-                              phone: yourDetails.phone || prev.phone || '+91 98765 43210',
+                              fullName: yourDetails.name || prev.fullName || '',
+                              email: yourDetails.email || prev.email || '',
+                              phone: yourDetails.phone || prev.phone || '',
                             }));
                           }}
-                          className="w-4 h-4 rounded text-[#E17726] focus:ring-[#E17726] accent-[#E17726]"
-                        />
-                        <div>
-                          <span className="text-xs font-bold text-stone-900 block">
-                            I'm ordering for myself
-                          </span>
-                          <span className="text-[11px] text-stone-500">
-                            Autofills your details as primary recipient
-                          </span>
-                        </div>
-                      </label>
+                          className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center space-x-3 select-none ${
+                            orderingFor === 'myself'
+                              ? 'bg-amber-50/70 border-[#E17726] ring-1 ring-[#E17726] shadow-2xs'
+                              : 'bg-white border-stone-200 hover:bg-stone-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={orderingFor === 'myself'}
+                            onChange={() => {}}
+                            className="w-4 h-4 rounded text-[#E17726] focus:ring-[#E17726] accent-[#E17726] cursor-pointer"
+                          />
+                          <div>
+                            <span className="text-[14px] font-bold text-stone-900 block">
+                              I'm ordering for myself
+                            </span>
+                            <span className="text-[13px] text-stone-500">
+                              Autofills your details as primary recipient
+                            </span>
+                          </div>
+                        </label>
 
-                      {/* Checkbox: I'm ordering for someone else */}
-                      <label
-                        onClick={() => {
-                          setOrderingFor('someone_else');
-                          setBillingSameAsDelivery(false);
-                          setBillingAddress((prev) => ({
-                            ...prev,
-                            fullName: yourDetails.name || prev.fullName || 'Parth deshmukh',
-                            email: yourDetails.email || prev.email || 'parth.deshmukh@gmail.com',
-                            phone: yourDetails.phone || prev.phone || '+91 98765 43210',
-                          }));
-                        }}
-                        className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center space-x-3 select-none ${
-                          orderingFor === 'someone_else'
-                            ? 'bg-amber-50/80 border-[#E17726] ring-1 ring-[#E17726] shadow-2xs'
-                            : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={orderingFor === 'someone_else'}
-                          onChange={() => {
+                        {/* Checkbox: I'm ordering for someone else */}
+                        <label
+                          onClick={() => {
                             setOrderingFor('someone_else');
                             setBillingSameAsDelivery(false);
                             setBillingAddress((prev) => ({
                               ...prev,
-                              fullName: yourDetails.name || prev.fullName || 'Parth deshmukh',
-                              email: yourDetails.email || prev.email || 'parth.deshmukh@gmail.com',
-                              phone: yourDetails.phone || prev.phone || '+91 98765 43210',
+                              fullName: yourDetails.name || prev.fullName || '',
+                              email: yourDetails.email || prev.email || '',
+                              phone: yourDetails.phone || prev.phone || '',
                             }));
                           }}
-                          className="w-4 h-4 rounded text-[#E17726] focus:ring-[#E17726] accent-[#E17726]"
-                        />
-                        <div>
-                          <span className="text-xs font-bold text-stone-900 block">
-                            I'm ordering for someone else
-                          </span>
-                          <span className="text-[11px] text-stone-500">
-                            Enter recipient name, contact & delivery address
-                          </span>
-                        </div>
-                      </label>
-                    </div>
-
-                    {/* Small Saved ID & Address Selector Dropdown */}
-                    <div className="pt-2.5 space-y-2">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <label className="text-xs font-bold text-stone-700 flex items-center space-x-1.5 flex-shrink-0">
-                          <KeyRound className="w-3.5 h-3.5 text-[#E17726]" />
-                          <span>Saved Login ID & Address:</span>
+                          className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center space-x-3 select-none ${
+                            orderingFor === 'someone_else'
+                              ? 'bg-amber-50/70 border-[#E17726] ring-1 ring-[#E17726] shadow-2xs'
+                              : 'bg-white border-stone-200 hover:bg-stone-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={orderingFor === 'someone_else'}
+                            onChange={() => {}}
+                            className="w-4 h-4 rounded text-[#E17726] focus:ring-[#E17726] accent-[#E17726] cursor-pointer"
+                          />
+                          <div>
+                            <span className="text-[14px] font-bold text-stone-900 block">
+                              I'm ordering for someone else
+                            </span>
+                            <span className="text-[13px] text-stone-500">
+                              Enter recipient name, contact &amp; delivery address
+                            </span>
+                          </div>
                         </label>
-                        <div className="flex items-center gap-1.5 flex-1 max-w-xl">
-                          <select
-                            value={selectedAddressId}
-                            onChange={(e) => handleSelectSavedAddress(e.target.value)}
-                            className="w-full px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50/90 text-xs font-semibold text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/50 cursor-pointer shadow-2xs transition-all"
-                          >
-                            <optgroup label="✨ Logged-in Accounts & Saved Profiles">
-                              {savedProfiles.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  👤 {p.name} ({p.email}) — {p.profileName}
-                                </option>
-                              ))}
-                            </optgroup>
-                            <optgroup label="➕ Multi-Account & Deletion Actions">
-                              <option value="+new_login">
-                                + Log in with another account / New ID...
-                              </option>
-                              <option value="+manage_logins">
-                                🗑️ Delete / Manage Saved Login IDs ({savedProfiles.length})...
-                              </option>
-                            </optgroup>
-                          </select>
-
-                          {/* Quick Delete Active Selected Login ID */}
-                          {selectedAddressId && savedProfiles.some((p) => p.id === selectedAddressId) && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteProfile(selectedAddressId)}
-                              title="Delete this selected Login ID"
-                              className="inline-flex items-center space-x-1 px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex-shrink-0"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                              <span className="hidden sm:inline">Delete ID</span>
-                            </button>
-                          )}
-
-                          {/* Manage / Delete All Saved IDs */}
-                          <button
-                            type="button"
-                            onClick={() => setShowManageLoginsModal(true)}
-                            title="Manage and delete saved Login IDs"
-                            className="inline-flex items-center space-x-1 px-2.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex-shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-stone-500" />
-                            <span>Manage</span>
-                          </button>
-                        </div>
                       </div>
 
-                      {/* Instant Autofill Feedback Notification */}
-                      {profileAutofillToast && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="p-2.5 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300/80 flex items-center justify-between text-xs text-emerald-900 shadow-2xs"
-                        >
-                          <div className="flex items-center space-x-2 font-medium">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                            <span>{profileAutofillToast}</span>
-                          </div>
-                          <span className="text-[10px] uppercase font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md">
-                            Autofilled
-                          </span>
-                        </motion.div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Delivery Address Details */}
-                  <div className="pt-2 border-t border-stone-100 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* IF ORDERING FOR SOMEONE ELSE: SHOW RECIPIENT CONTACT FIELDS */}
-                      {orderingFor === 'someone_else' && (
-                        <>
-                          <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                              <User className="w-3 h-3 text-[#E17726]" />
-                              <span>Recipient Name *</span>
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={deliveryAddress.recipientName}
-                              onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientName: e.target.value }))}
-                              placeholder="e.g. Radhanath Das"
-                              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                              <Mail className="w-3 h-3 text-[#E17726]" />
-                              <span>Recipient Email id *</span>
-                            </label>
-                            <input
-                              type="email"
-                              required
-                              value={deliveryAddress.recipientEmail}
-                              onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientEmail: e.target.value }))}
-                              placeholder="e.g. devotee.friend@vedicwisdom.org"
-                              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5 sm:col-span-2">
-                            <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                              <Phone className="w-3 h-3 text-[#E17726]" />
-                              <span>Recipient Phone Number *</span>
-                            </label>
-                            <input
-                              type="tel"
-                              required
-                              value={deliveryAddress.recipientPhone}
-                              onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientPhone: e.target.value }))}
-                              placeholder="e.g. +91 98765 43210"
-                              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-                        </>
-                      )}
-
-                      {/* STREET ADDRESS WITH GOOGLE MAPS OPTION IN FRONT */}
-                      <div className="sm:col-span-2 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#E17726]" />
-                            <span>Street address *</span>
+                      {/* Small Saved ID & Address Selector Dropdown */}
+                      <div className="pt-2 space-y-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide flex items-center space-x-1 flex-shrink-0">
+                            <KeyRound className="w-3 h-3 text-[#E17726]" />
+                            <span>Saved Login ID &amp; Address:</span>
                           </label>
+                          <div className="flex items-center gap-1.5 flex-1 max-w-xl">
+                            <select
+                              value={selectedAddressId}
+                              onChange={(e) => handleSelectSavedAddress(e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-[14px] font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] cursor-pointer shadow-xs transition-all font-sans"
+                            >
+                              <optgroup label="✨ Logged-in Accounts & Saved Profiles">
+                                {savedProfiles.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    👤 {p.name} ({p.email}) — {p.profileName}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup label="➕ Multi-Account & Deletion Actions">
+                                <option value="+new_login">
+                                  + Log in with another account / New ID...
+                                </option>
+                                <option value="+manage_logins">
+                                  🗑️ Delete / Manage Saved Login IDs ({savedProfiles.length})...
+                                </option>
+                              </optgroup>
+                            </select>
 
-                          {/* IN FRONT OF STREET ADDRESS: GOOGLE MAPS OPTION BUTTON */}
-                          <button
-                            type="button"
-                            onClick={handleOpenGoogleMaps}
-                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 text-emerald-900 border border-emerald-300/90 text-xs font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer group active:scale-95"
-                            title="Click to auto-fill address from Google Maps or GPS"
-                          >
-                            <div className="w-4 h-4 rounded-full bg-white shadow-2xs flex items-center justify-center">
-                              <Compass className="w-2.5 h-2.5 text-rose-500 group-hover:rotate-45 transition-transform" />
-                            </div>
-                            <span className="text-[11px] font-bold">Google Maps</span>
-                            <span className="text-[10px] bg-emerald-600 text-white font-extrabold px-1.5 py-0.5 rounded-sm uppercase tracking-wider">
-                              Auto-Fill
-                            </span>
-                          </button>
+                            {/* Quick Delete Active Selected Login ID */}
+                            {selectedAddressId && savedProfiles.some((p) => p.id === selectedAddressId) && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProfile(selectedAddressId)}
+                                title="Delete this selected Login ID"
+                                className="inline-flex items-center space-x-1 px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[14px] font-semibold shadow-2xs transition-all cursor-pointer flex-shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                                <span className="hidden sm:inline">Delete ID</span>
+                              </button>
+                            )}
+
+                            {/* Manage / Delete All Saved IDs */}
+                            <button
+                              type="button"
+                              onClick={() => setShowManageLoginsModal(true)}
+                              title="Manage and delete saved Login IDs"
+                              className="inline-flex items-center space-x-1 px-2.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-[14px] font-semibold shadow-2xs transition-all cursor-pointer flex-shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-stone-500" />
+                              <span>Manage</span>
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            value={deliveryAddress.streetAddress}
-                            onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, streetAddress: e.target.value }))}
-                            placeholder="House / Flat No., Street, Temple Road"
-                            className="w-full pl-4 pr-24 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleOpenGoogleMaps}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 text-[10px] font-bold transition-all border border-stone-200 cursor-pointer flex items-center space-x-1"
-                          >
-                            <MapPin className="w-2.5 h-2.5 text-rose-500" />
-                            <span>Locate</span>
-                          </button>
-                        </div>
-
-                        {/* Autofill Success Notification */}
-                        {mapsAutofillSuccess && (
+                        {/* Instant Autofill Feedback Notification */}
+                        {profileAutofillToast && (
                           <motion.div
                             initial={{ opacity: 0, y: -4 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center space-x-1.5"
+                            className="p-2.5 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300/80 flex items-center justify-between text-[14px] text-emerald-900 shadow-2xs"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                            <span>{mapsAutofillSuccess}</span>
+                            <div className="flex items-center space-x-2 font-medium">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                              <span>{profileAutofillToast}</span>
+                            </div>
+                            <span className="text-[12px] uppercase font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md">
+                              Autofilled
+                            </span>
                           </motion.div>
                         )}
                       </div>
+                    </div>
 
-                      {/* COUNTRY */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700">Country *</label>
-                        <select
-                          value={deliveryAddress.country}
-                          onChange={(e) => handleDeliveryCountryChange(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all cursor-pointer"
-                        >
-                          {Array.from(new Set([...Object.keys(LOCATION_DATA), ...(deliveryAddress.country ? [deliveryAddress.country] : [])])).map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
-                      </div>
+                    {/* Delivery Address Details */}
+                    <div className="pt-2 border-t border-stone-100 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* IF ORDERING FOR SOMEONE ELSE: SHOW RECIPIENT CONTACT FIELDS */}
+                        {orderingFor === 'someone_else' && (
+                          <>
+                            <div className="space-y-1.5">
+                              <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                                Recipient Name *
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={deliveryAddress.recipientName}
+                                onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientName: e.target.value }))}
+                                placeholder="e.g. Radhanath Das"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                              />
+                            </div>
 
-                      {/* STATE (DROPDOWN) */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700">State *</label>
-                        <select
-                          value={deliveryAddress.state}
-                          onChange={(e) => handleDeliveryStateChange(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all cursor-pointer"
-                        >
-                          {Array.from(new Set([
-                            ...(Object.keys(LOCATION_DATA[deliveryAddress.country] || LOCATION_DATA['Worldwide'] || {})),
-                            ...(deliveryAddress.state ? [deliveryAddress.state] : [])
-                          ])).map((st) => (
-                            <option key={st} value={st}>{st}</option>
-                          ))}
-                        </select>
-                      </div>
+                            <div className="space-y-1.5">
+                              <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                                Recipient Email id *
+                              </label>
+                              <input
+                                type="email"
+                                required
+                                value={deliveryAddress.recipientEmail}
+                                onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientEmail: e.target.value }))}
+                                placeholder="e.g. devotee.friend@vedicwisdom.org"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                              />
+                            </div>
 
-                      {/* ZIP CODE */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-stone-700">Zip code *</label>
-                          <span className="text-[10px] text-[#E17726] font-semibold flex items-center space-x-0.5">
-                            <Sparkles className="w-2.5 h-2.5 inline" />
-                            <span>Auto-fills Country, State & City</span>
-                          </span>
+                            <div className="space-y-1.5 sm:col-span-2">
+                              <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                                Recipient Phone Number *
+                              </label>
+                              <input
+                                type="tel"
+                                required
+                                value={deliveryAddress.recipientPhone}
+                                onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, recipientPhone: e.target.value }))}
+                                placeholder="10-digit mobile number"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {/* STREET ADDRESS WITH GOOGLE MAPS OPTION IN FRONT */}
+                        <div className="sm:col-span-2 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                              Street address *
+                            </label>
+
+                            {/* IN FRONT OF STREET ADDRESS: GOOGLE MAPS OPTION BUTTON */}
+                            <button
+                              type="button"
+                              onClick={handleOpenGoogleMaps}
+                              className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 text-emerald-900 border border-emerald-300/80 text-[13px] font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer group active:scale-95"
+                              title="Click to auto-fill address from Google Maps or GPS"
+                            >
+                              <div className="w-3.5 h-3.5 rounded-full bg-white shadow-2xs flex items-center justify-center">
+                                <Compass className="w-2 h-2 text-rose-500 group-hover:rotate-45 transition-transform" />
+                              </div>
+                              <span className="text-[13px] font-bold">Google Maps</span>
+                              <span className="text-[11px] bg-emerald-600 text-white font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                Auto-Fill
+                              </span>
+                            </button>
+                          </div>
+
+                          <div className="relative">
+                            <input
+                              type="text"
+                              required
+                              value={deliveryAddress.streetAddress}
+                              onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, streetAddress: e.target.value }))}
+                              placeholder="House / Flat No., Street, Temple Road"
+                              className="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleOpenGoogleMaps}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 text-[12px] font-semibold transition-all border border-stone-200 cursor-pointer flex items-center space-x-1"
+                            >
+                              <MapPin className="w-2.5 h-2.5 text-rose-500" />
+                              <span>Locate</span>
+                            </button>
+                          </div>
+
+                          {/* Autofill Success Notification */}
+                          {mapsAutofillSuccess && (
+                            <motion.div
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold flex items-center space-x-1.5"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                              <span>{mapsAutofillSuccess}</span>
+                            </motion.div>
+                          )}
                         </div>
-                        <input
-                          type="text"
-                          required
-                          value={deliveryAddress.zipCode}
-                          onChange={(e) => handleDeliveryZipChange(e.target.value)}
-                          placeholder="e.g. 411043 or 281121"
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                        />
-                      </div>
 
-                      {/* CITY (DROPDOWN) */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700">City *</label>
-                        <select
-                          value={deliveryAddress.city}
-                          onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, city: e.target.value }))}
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all cursor-pointer"
-                        >
-                          {Array.from(new Set([
-                            ...(LOCATION_DATA[deliveryAddress.country]?.[deliveryAddress.state] || ['Other City']),
-                            ...(deliveryAddress.city ? [deliveryAddress.city] : [])
-                          ])).map((ct) => (
-                            <option key={ct} value={ct}>{ct}</option>
-                          ))}
-                        </select>
-                      </div>
+                        {/* COUNTRY */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">Country *</label>
+                          <select
+                            value={deliveryAddress.country}
+                            onChange={(e) => handleDeliveryCountryChange(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all cursor-pointer font-sans"
+                          >
+                            {Array.from(new Set([...Object.keys(LOCATION_DATA), ...(deliveryAddress.country ? [deliveryAddress.country] : [])])).map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
 
-                      {/* ALTERNATE PH NO */}
-                      <div className="sm:col-span-2 space-y-1.5">
-                        <label className="text-xs font-bold text-stone-700 flex items-center space-x-1">
-                          <Phone className="w-3 h-3 text-stone-400" />
-                          <span>Alternate ph no (Optional)</span>
-                        </label>
-                        <input
-                          type="tel"
-                          value={deliveryAddress.alternatePhone}
-                          onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, alternatePhone: e.target.value }))}
-                          placeholder="e.g. +91 98765 43210 (in case primary is unreachable)"
-                          className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                        />
+                        {/* STATE */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">State *</label>
+                          <select
+                            value={deliveryAddress.state}
+                            onChange={(e) => handleDeliveryStateChange(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all cursor-pointer font-sans"
+                          >
+                            {Array.from(new Set([
+                              ...(Object.keys(LOCATION_DATA[deliveryAddress.country] || LOCATION_DATA['Worldwide'] || {})),
+                              ...(deliveryAddress.state ? [deliveryAddress.state] : [])
+                            ])).map((st) => (
+                              <option key={st} value={st}>{st}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* ZIP CODE */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">Zip code *</label>
+                            <span className="text-[12px] text-[#E17726] font-semibold flex items-center space-x-0.5">
+                              <Sparkles className="w-2.5 h-2.5 inline" />
+                              <span>Auto-fills Country, State &amp; City</span>
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            required
+                            value={deliveryAddress.zipCode}
+                            onChange={(e) => handleDeliveryZipChange(e.target.value)}
+                            placeholder="e.g. 411043 or 281121"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                          />
+                        </div>
+
+                        {/* CITY */}
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">City *</label>
+                          <select
+                            value={deliveryAddress.city}
+                            onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, city: e.target.value }))}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all cursor-pointer font-sans"
+                          >
+                            {Array.from(new Set([
+                              ...(LOCATION_DATA[deliveryAddress.country]?.[deliveryAddress.state] || ['Other City']),
+                              ...(deliveryAddress.city ? [deliveryAddress.city] : [])
+                            ])).map((ct) => (
+                              <option key={ct} value={ct}>{ct}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* ALTERNATE PH NO */}
+                        <div className="sm:col-span-2 space-y-1.5">
+                          <label className="text-[13px] font-semibold text-[#8b8e98] tracking-wide block">
+                            Alternate ph no (Optional)
+                          </label>
+                          <input
+                            type="tel"
+                            value={deliveryAddress.alternatePhone}
+                            onChange={(e) => setDeliveryAddress((prev) => ({ ...prev, alternatePhone: e.target.value }))}
+                            placeholder="Alternate mobile number (optional)"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-[14px] sm:text-[15px] text-stone-900 bg-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#E17726]/30 focus:border-[#E17726] shadow-xs transition-all font-sans"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1983,7 +2095,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-700 text-xs font-bold tracking-wider hover:bg-stone-100 transition-all flex items-center space-x-1.5 cursor-pointer"
+                    className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-700 text-[14px] font-bold tracking-wider hover:bg-stone-100 transition-all flex items-center space-x-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back to Summary</span>
@@ -1992,7 +2104,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="group relative overflow-hidden px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xl shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center space-x-2.5 cursor-pointer border border-amber-300/30"
+                    className="group relative overflow-hidden px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 text-white text-[14px] sm:text-[15px] font-extrabold tracking-wider uppercase shadow-xl shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center space-x-2.5 cursor-pointer border border-amber-300/30"
                   >
                     <span className="relative z-10">Continue to Delivery Details</span>
                     <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
@@ -2010,21 +2122,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-6"
               >
-                {/* BOX 1: DELIVERY METHOD */}
-                <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-4">
-                  <div className="flex items-center space-x-2.5 border-b border-stone-100 pb-3">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-[#E17726]">
-                      <Truck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-serif font-bold text-base sm:text-lg text-stone-900 leading-tight">
-                        Delivery Method
-                      </h3>
-                      <p className="text-[11px] text-stone-500">Choose your preferred sacred transit or pickup option</p>
-                    </div>
+                {/* BOX 1: DELIVERY METHOD (same card effect as the Order Summary card) */}
+                <div className="uiverse-summary-card text-stone-900 border border-stone-100" style={{ overflow: 'visible' }}>
+                  <div className="uiverse-summary-title" style={{ borderTopLeftRadius: 26, borderTopRightRadius: 26 }}>
+                    <span>DELIVERY METHOD</span>
                   </div>
+                  <div className="p-5 sm:p-6 space-y-4">
+                  <p className="text-[13px] text-stone-500">Choose your preferred sacred transit or pickup option</p>
 
-                  <div className="space-y-3 pt-1">
+                  <div className="space-y-3">
                     {/* Delhivery 19Kg plus */}
                     <div
                       onClick={() => setDeliveryMethod('delhivery')}
@@ -2043,15 +2149,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           className="w-4 h-4 text-[#E17726] focus:ring-[#E17726] cursor-pointer"
                         />
                         <div>
-                          <span className="font-bold text-stone-900 text-sm block">
+                          <span className="text-[14px] sm:text-[15px] font-semibold text-stone-800 block">
                             Delivery 19 kg plus
                           </span>
-                          <span className="text-[11px] text-stone-500">
+                          <span className="text-[13px] text-stone-500">
                             Standard surface parcel transit across India
                           </span>
                         </div>
                       </div>
-                      <span className="font-bold font-serif text-stone-900 text-sm sm:text-base">
+                      <span className="text-[14px] sm:text-[15px] font-bold text-stone-800 whitespace-nowrap">
                         ₹ 1,182.70
                       </span>
                     </div>
@@ -2074,46 +2180,39 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           className="w-4 h-4 text-[#E17726] focus:ring-[#E17726] cursor-pointer"
                         />
                         <div>
-                          <span className="font-bold text-stone-900 text-sm block">
+                          <span className="text-[14px] sm:text-[15px] font-semibold text-stone-800 block">
                             Self Pickup from Jivadaya Warehouse
                           </span>
-                          <span className="text-[11px] text-stone-500">
+                          <span className="text-[13px] text-stone-500">
                             Collect order in person from Jivadaya central distribution centre
                           </span>
                         </div>
                       </div>
-                      <span className="font-bold font-serif text-emerald-600 text-sm sm:text-base">
+                      <span className="text-[14px] sm:text-[15px] font-bold text-emerald-600 whitespace-nowrap">
                         Free
                       </span>
                     </div>
                   </div>
+                  </div>
                 </div>
 
-                {/* BOX 2: BILLING ADDRESS */}
-                <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                    <div className="flex items-center space-x-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-[#E17726]">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h3 className="font-serif font-bold text-base sm:text-lg text-stone-900 leading-tight">
-                          Billing Address
-                        </h3>
-                        <p className="text-[11px] text-stone-500">Invoice details and tax billing destination</p>
-                      </div>
-                    </div>
+                {/* BOX 2: BILLING ADDRESS (same card effect as the Order Summary card) */}
+                <div className="uiverse-summary-card text-stone-900 border border-stone-100" style={{ overflow: 'visible' }}>
+                  <div className="uiverse-summary-title" style={{ borderTopLeftRadius: 26, borderTopRightRadius: 26 }}>
+                    <span>BILLING ADDRESS</span>
                   </div>
+                  <div className="p-5 sm:p-6 space-y-4">
+                  <p className="text-[13px] text-stone-500">Invoice details and tax billing destination</p>
 
                   <div className="space-y-4">
                     {/* CONDITION 1: ONLY SHOW "Same as above delivery address" TOGGLE IF ORDERING FOR MYSELF */}
                     {orderingFor === 'myself' && (
                       <div className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80">
                         <div>
-                          <span className="text-xs font-bold text-stone-900 block">
+                          <span className="text-[14px] sm:text-[15px] font-semibold text-stone-800 block">
                             Same as above delivery address
                           </span>
-                          <span className="text-[11px] text-stone-500">
+                          <span className="text-[13px] text-stone-500">
                             {billingSameAsDelivery ? 'Using delivery address for billing invoice' : 'Specify custom billing destination'}
                           </span>
                         </div>
@@ -2127,9 +2226,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             if (!nextVal) {
                               setBillingAddress((prev) => ({
                                 ...prev,
-                                fullName: yourDetails.name || prev.fullName || 'Parth deshmukh',
-                                email: yourDetails.email || prev.email || 'parth.deshmukh@gmail.com',
-                                phone: yourDetails.phone || prev.phone || '+91 98765 43210',
+                                fullName: yourDetails.name || prev.fullName || '',
+                                email: yourDetails.email || prev.email || '',
+                                phone: yourDetails.phone || prev.phone || '',
                               }));
                             }
                           }}
@@ -2159,10 +2258,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         className="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200 space-y-4"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
+                          <span className="text-[14px] font-bold text-stone-800 uppercase tracking-wider block">
                             {orderingFor === 'someone_else' ? 'Purchaser Billing Information & Address' : 'Custom Billing Address Details'}
                           </span>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center space-x-1">
+                          <span className="text-[12px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center space-x-1">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             <span>Name, Email & Number Auto-filled</span>
                           </span>
@@ -2171,7 +2270,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                           {/* Full Name */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <User className="w-3 h-3 text-[#E17726]" />
                               <span>Billing Full Name *</span>
                             </label>
@@ -2179,14 +2278,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               type="text"
                               value={billingAddress.fullName}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, fullName: e.target.value }))}
-                              placeholder="e.g. Parth deshmukh"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              placeholder="Full name"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* Email */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <Mail className="w-3 h-3 text-[#E17726]" />
                               <span>Billing Email Address *</span>
                             </label>
@@ -2194,14 +2293,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               type="email"
                               value={billingAddress.email}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, email: e.target.value }))}
-                              placeholder="e.g. parth.deshmukh@gmail.com"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              placeholder="you@example.com"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* Phone */}
                           <div className="space-y-1 sm:col-span-2">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <Phone className="w-3 h-3 text-[#E17726]" />
                               <span>Billing Phone Number *</span>
                             </label>
@@ -2209,14 +2308,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               type="tel"
                               value={billingAddress.phone}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, phone: e.target.value }))}
-                              placeholder="e.g. +91 98765 43210"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              placeholder="10-digit mobile number"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* Company Details */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <Building2 className="w-3.5 h-3.5 text-[#E17726]" />
                               <span>Company Details (Optional)</span>
                             </label>
@@ -2225,13 +2324,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               value={billingAddress.companyName}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, companyName: e.target.value }))}
                               placeholder="e.g. Vedic Trust / ISKCON Temple Org"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* VAT / Tax ID */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <FileText className="w-3.5 h-3.5 text-[#E17726]" />
                               <span>VAT / GST Number (Optional)</span>
                             </label>
@@ -2240,13 +2339,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               value={billingAddress.vatNumber}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, vatNumber: e.target.value }))}
                               placeholder="e.g. GSTIN 27AAAAA0000A1Z5"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* Billing Street Address */}
                           <div className="sm:col-span-2 space-y-1">
-                            <label className="text-xs font-semibold text-stone-700 flex items-center space-x-1">
+                            <label className="text-[14px] font-semibold text-stone-700 flex items-center space-x-1">
                               <MapPin className="w-3 h-3 text-[#E17726]" />
                               <span>Billing Street Address *</span>
                             </label>
@@ -2255,17 +2354,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               value={billingAddress.streetAddress}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, streetAddress: e.target.value }))}
                               placeholder="Enter billing street address (House/Flat No., Street, City area)"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
 
                           {/* Country */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700">Country *</label>
+                            <label className="text-[14px] font-semibold text-stone-700">Country *</label>
                             <select
                               value={billingAddress.country}
                               onChange={(e) => handleBillingCountryChange(e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
                             >
                               {Array.from(new Set([...Object.keys(LOCATION_DATA), ...(billingAddress.country ? [billingAddress.country] : [])])).map((c) => (
                                 <option key={c} value={c}>{c}</option>
@@ -2275,11 +2374,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                           {/* State */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700">State *</label>
+                            <label className="text-[14px] font-semibold text-stone-700">State *</label>
                             <select
                               value={billingAddress.state}
                               onChange={(e) => handleBillingStateChange(e.target.value)}
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
                             >
                               {Array.from(new Set([
                                 ...(Object.keys(LOCATION_DATA[billingAddress.country] || LOCATION_DATA['Worldwide'] || {})),
@@ -2292,11 +2391,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                           {/* City */}
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-stone-700">City *</label>
+                            <label className="text-[14px] font-semibold text-stone-700">City *</label>
                             <select
                               value={billingAddress.city}
                               onChange={(e) => setBillingAddress((prev) => ({ ...prev, city: e.target.value }))}
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 cursor-pointer"
                             >
                               {Array.from(new Set([
                                 ...(LOCATION_DATA[billingAddress.country]?.[billingAddress.state] || ['Other City']),
@@ -2310,8 +2409,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           {/* Postal Code */}
                           <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                              <label className="text-xs font-semibold text-stone-700">Postal / ZIP Code *</label>
-                              <span className="text-[10px] text-[#E17726] font-medium flex items-center space-x-0.5">
+                              <label className="text-[14px] font-semibold text-stone-700">Postal / ZIP Code *</label>
+                              <span className="text-[12px] text-[#E17726] font-medium flex items-center space-x-0.5">
                                 <Sparkles className="w-2.5 h-2.5 inline" />
                                 <span>Auto-fills Location</span>
                               </span>
@@ -2321,18 +2420,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               value={billingAddress.zipCode}
                               onChange={(e) => handleBillingZipChange(e.target.value)}
                               placeholder="e.g. 411043 or 281121"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
+                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40"
                             />
                           </div>
                         </div>
                       </motion.div>
                     )}
                   </div>
+                  </div>
                 </div>
 
                 {/* BOX 3: SPECIAL DEVOTIONAL HANDLING INSTRUCTIONS */}
                 <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-3">
-                  <label className="text-xs font-bold text-stone-700 block">
+                  <label className="text-[14px] font-bold text-stone-700 block">
                     Special Devotional Handling Instructions (Optional)
                   </label>
                   <textarea
@@ -2340,7 +2440,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     value={deliveryNotes}
                     onChange={(e) => setDeliveryNotes(e.target.value)}
                     placeholder="e.g. Leave with temple reception, handle with pure hands, include gift wrapping..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 resize-none transition-all"
+                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 resize-none transition-all"
                   />
                 </div>
 
@@ -2349,7 +2449,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-700 text-xs font-bold tracking-wider hover:bg-stone-100 transition-all flex items-center space-x-1.5 cursor-pointer"
+                    className="px-6 py-2.5 rounded-full border border-stone-300 text-stone-700 text-[14px] font-bold tracking-wider hover:bg-stone-100 transition-all flex items-center space-x-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back to Address</span>
@@ -2358,7 +2458,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="group relative overflow-hidden px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xl shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center space-x-2.5 cursor-pointer border border-amber-300/30"
+                    className="group relative overflow-hidden px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 text-white text-[14px] sm:text-[15px] font-extrabold tracking-wider uppercase shadow-xl shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center space-x-2.5 cursor-pointer border border-amber-300/30"
                   >
                     <span className="relative z-10">Continue to Payment</span>
                     <ArrowRight className="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" />
@@ -2368,155 +2468,272 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </motion.div>
             )}
 
-            {/* STEP 4: PAYMENT PANEL */}
+            {/* STEP 4: PAYMENT PANEL (matching https://jivadaya.org/shop/payment) */}
             {currentStep === 'payment' && (
               <motion.div
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
-                className="space-y-6"
+                className="space-y-6 max-w-xl mx-auto"
               >
-                <div className="uiverse-payment-card max-w-[460px] mx-auto p-6 sm:p-7 border border-stone-100 shadow-[0px_187px_75px_rgba(0,0,0,0.01),0px_105px_63px_rgba(0,0,0,0.04),0px_47px_47px_rgba(0,0,0,0.07),0px_12px_26px_rgba(0,0,0,0.08)] rounded-[26px] bg-white space-y-5">
-                  {/* Top Payment Options: PayPal, Apple Pay, GPay (matching Image exactly) */}
-                  <div className="grid grid-cols-3 gap-3">
-                    {/* PayPal Button */}
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('upi')}
-                      className={`h-[54px] rounded-[11px] bg-[#f2f2f2] hover:bg-[#e8e8e8] transition-all flex items-center justify-center p-2 cursor-pointer border ${
-                        paymentMethod === 'upi' ? 'ring-2 ring-blue-500 bg-white shadow-sm' : 'border-transparent'
-                      }`}
-                      title="Pay with PayPal / Digital Wallet"
-                    >
-                      <span className="font-sans font-bold text-sm tracking-tight flex items-center">
-                        <span className="text-[#003087] italic font-black text-base mr-0.5">P</span>
-                        <span className="text-[#0079C1] italic font-bold">PayPal</span>
-                      </span>
-                    </button>
+                {/* 1. Payment Method Title */}
+                <div className="text-left">
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#2E1F14] tracking-tight">
+                    Payment method
+                  </h2>
+                </div>
 
-                    {/* Apple Pay Button */}
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('card')}
-                      className={`h-[54px] rounded-[11px] bg-[#f2f2f2] hover:bg-[#e8e8e8] transition-all flex items-center justify-center p-2 cursor-pointer border ${
-                        paymentMethod === 'card' ? 'ring-2 ring-black bg-white shadow-sm' : 'border-transparent'
-                      }`}
-                      title="Pay with Apple Pay"
-                    >
-                      <span className="font-sans font-bold text-sm tracking-tight text-black flex items-center">
-                        <svg className="w-4 h-4 mr-1 fill-black" viewBox="0 0 170 170">
-                          <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.7-3.08-7.71-7.96-12.03-14.64-5.99-9.35-10.74-20.1-14.26-32.26-3.52-12.16-5.28-23.47-5.28-33.94 0-14.79 3.52-27.05 10.57-36.79 7.05-9.74 16.03-14.73 26.96-14.97 4.9 0 10.42 1.34 16.54 4.01 6.13 2.68 10.02 4.07 11.7 4.19 1.45 0 5.61-1.45 12.49-4.35 6.87-2.9 12.56-4.23 17.06-4 12.63.63 22.78 5.17 30.45 13.62-11.05 6.69-16.45 15.82-16.19 27.38.26 9.07 3.73 16.73 10.41 22.98 6.68 6.25 14.51 9.77 23.49 10.57-2.22 6.72-4.8 13.25-7.75 19.59zM119.22 31.84c0-7.39 2.67-14.46 8.01-21.21 5.34-6.75 11.95-10.63 19.82-11.63.13 1.15.2 2.12.2 2.92 0 7.39-2.73 14.42-8.2 21.1-5.46 6.67-12.06 10.46-19.83 11.36z" />
-                        </svg>
-                        <span>Pay</span>
-                      </span>
-                    </button>
-
-                    {/* Google Pay Button */}
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('upi')}
-                      className={`h-[54px] rounded-[11px] bg-[#f2f2f2] hover:bg-[#e8e8e8] transition-all flex items-center justify-center p-2 cursor-pointer border ${
-                        paymentMethod === 'upi' ? 'ring-2 ring-emerald-500 bg-white shadow-sm' : 'border-transparent'
-                      }`}
-                      title="Pay with Google Pay"
-                    >
-                      <span className="font-sans font-bold text-sm tracking-tight flex items-center space-x-0.5">
-                        <span className="text-[#4285F4] font-bold text-base">G</span>
-                        <span className="text-stone-700 font-medium">Pay</span>
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* Symmetrical Middle Separator: "or pay using credit card" */}
-                  <div className="uiverse-separator py-1">
-                    <span className="h-[1px] bg-[#e8e8e8] w-full" />
-                    <span className="text-[11px] font-semibold text-[#8b8e98] px-2 whitespace-nowrap">
-                      or pay using credit card
-                    </span>
-                    <span className="h-[1px] bg-[#e8e8e8] w-full" />
-                  </div>
-
-                  {/* Credit Card Info Form Fields */}
-                  <div className="credit-card-info--form space-y-3.5">
-                    {/* Card holder full name */}
-                    <div className="input_container space-y-1 text-left">
-                      <label className="text-[11px] text-[#8b8e98] font-semibold">
-                        Card holder full name
+                {/* 2. Payment Options Container (Clean white card with subtle borders and dividing lines) */}
+                <div className="uiverse-summary-card border border-stone-100 text-left divide-y divide-stone-200/80">
+                  {/* Option 1: UPI (Secured by CCAvenue) */}
+                  <div
+                    onClick={() => setPaymentMethod('upi')}
+                    className={`p-4 sm:p-5 transition-colors cursor-pointer ${
+                      paymentMethod === 'upi' ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer select-none">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                            paymentMethod === 'upi'
+                              ? 'border-[#E17726] bg-[#E17726]'
+                              : 'border-stone-300 bg-white'
+                          }`}
+                        >
+                          {paymentMethod === 'upi' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
+                        </div>
+                        <span className="font-semibold text-stone-900 text-[15px] sm:text-[17px]">
+                          UPI
+                        </span>
                       </label>
-                      <input
-                        type="text"
-                        value={cardHolderName}
-                        onChange={(e) => setCardHolderName(e.target.value)}
-                        placeholder="Enter your full name"
-                        className="uiverse-input-field text-xs text-stone-900 placeholder:text-stone-400 font-medium"
-                      />
-                    </div>
 
-                    {/* Card Number */}
-                    <div className="input_container space-y-1 text-left">
-                      <label className="text-[11px] text-[#8b8e98] font-semibold">
-                        Card Number
-                      </label>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        placeholder="0000 0000 0000 0000"
-                        className="uiverse-input-field text-xs text-stone-900 placeholder:text-stone-400 font-mono"
-                      />
-                    </div>
-
-                    {/* Expiry Date / CVV Split */}
-                    <div className="grid grid-cols-4 gap-3 text-left">
-                      <div className="col-span-3 input_container space-y-1">
-                        <label className="text-[11px] text-[#8b8e98] font-semibold">
-                          Expiry Date / CVV
-                        </label>
-                        <input
-                          type="text"
-                          value={cardExpiry}
-                          onChange={(e) => setCardExpiry(e.target.value)}
-                          placeholder="01/23"
-                          className="uiverse-input-field text-xs text-stone-900 placeholder:text-stone-400 font-mono"
-                        />
-                      </div>
-                      <div className="col-span-1 input_container space-y-1">
-                        <label className="text-[11px] text-transparent select-none font-semibold">
-                          CVV
-                        </label>
-                        <input
-                          type="password"
-                          value={cardCvc}
-                          onChange={(e) => setCardCvc(e.target.value)}
-                          placeholder="CVV"
-                          maxLength={4}
-                          className="uiverse-input-field text-xs text-stone-900 placeholder:text-stone-400 font-mono"
-                        />
+                      {/* Official CCAvenue Logo Badge */}
+                      <div className="flex items-center">
+                        <div className="px-2.5 py-1 rounded-md border border-stone-200 bg-white shadow-xs flex items-center gap-1">
+                          <span className="text-[#C82333] font-bold text-[14px] tracking-tight">CC</span>
+                          <span className="text-stone-700 font-semibold text-[14px] tracking-tight">Avenue</span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Place Order Button (Gradient Black from user code) */}
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={handleCheckoutNow}
-                        className="uiverse-purchase-btn w-full flex items-center justify-center cursor-pointer shadow-md"
+                    {/* Sub-text when UPI selected */}
+                    {paymentMethod === 'upi' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        className="mt-3 pt-2.5 border-t border-amber-200/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[14px] text-stone-600 pl-8"
                       >
-                        Place Order
-                      </button>
-                    </div>
+                        <span className="text-stone-500">Google Pay, PhonePe, Paytm & any UPI app</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-stone-500">
+                          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Secured by CCAvenue</span>
+                        </span>
+                      </motion.div>
+                    )}
                   </div>
 
-                  {/* Back to Delivery step link */}
-                  <div className="pt-2 text-center border-t border-stone-100">
+                  {/* Option 2: Card (Secured by Razorpay) */}
+                  <div
+                    onClick={() => setPaymentMethod('card')}
+                    className={`p-4 sm:p-5 transition-colors cursor-pointer ${
+                      paymentMethod === 'card' ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer select-none">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                            paymentMethod === 'card'
+                              ? 'border-[#E17726] bg-[#E17726]'
+                              : 'border-stone-300 bg-white'
+                          }`}
+                        >
+                          {paymentMethod === 'card' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
+                        </div>
+                        <span className="font-semibold text-stone-900 text-[15px] sm:text-[17px]">
+                          Card
+                        </span>
+                      </label>
+
+                      {/* Card Brand Badges: Amex, Discover, Mastercard, Visa */}
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        <span className="px-1.5 py-0.5 rounded bg-[#006FCF] text-white font-extrabold text-[12px] tracking-tight">
+                          AMEX
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#FF6000] text-white font-bold text-[12px] tracking-tight">
+                          DISCOVER
+                        </span>
+                        <div className="px-1.5 py-0.5 rounded bg-stone-900 flex items-center">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#EB001B] inline-block" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#F79E1B] inline-block -ml-1 opacity-90" />
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded bg-[#1A1F71] text-white font-black text-[12px] italic tracking-tight">
+                          VISA
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Sub-content when Card selected: Save payment details checkbox + Secured by Razorpay */}
+                    {paymentMethod === 'card' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        className="mt-3 pt-3 border-t border-amber-200/50 pl-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                      >
+                        <label
+                          className="flex items-center gap-2 cursor-pointer select-none"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={savePaymentDetails}
+                            onChange={(e) => setSavePaymentDetails(e.target.checked)}
+                            className="w-4 h-4 rounded text-[#E17726] focus:ring-[#E17726] border-stone-300 cursor-pointer"
+                          />
+                          <span className="text-[14px] text-stone-700 font-medium">
+                            Save my payment details
+                          </span>
+                        </label>
+                        <span className="inline-flex items-center gap-1 text-[14px] font-medium text-stone-500">
+                          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Secured by Razorpay</span>
+                        </span>
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {/* Option 3: EMI (Secured by Razorpay) */}
+                  <div
+                    onClick={() => setPaymentMethod('emi')}
+                    className={`p-4 sm:p-5 transition-colors cursor-pointer ${
+                      paymentMethod === 'emi' ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer select-none">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                            paymentMethod === 'emi'
+                              ? 'border-[#E17726] bg-[#E17726]'
+                              : 'border-stone-300 bg-white'
+                          }`}
+                        >
+                          {paymentMethod === 'emi' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
+                        </div>
+                        <span className="font-semibold text-stone-900 text-[15px] sm:text-[17px]">
+                          EMI
+                        </span>
+                      </label>
+
+                      {/* Dark Credit Card with Chip badge */}
+                      <div className="px-2 py-1 rounded bg-stone-900 text-white flex items-center gap-1 shadow-xs">
+                        <span className="w-2 h-2 rounded-[2px] bg-amber-400 inline-block" />
+                        <CreditCard className="w-3.5 h-3.5 text-stone-300" />
+                      </div>
+                    </div>
+
+                    {paymentMethod === 'emi' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        className="mt-3 pt-2.5 border-t border-amber-200/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[14px] text-stone-600 pl-8"
+                      >
+                        <span className="text-stone-500">Credit card & debit card EMI options</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-stone-500">
+                          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Secured by Razorpay</span>
+                        </span>
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {/* Option 4: Netbanking (Secured by Razorpay) */}
+                  <div
+                    onClick={() => setPaymentMethod('netbanking')}
+                    className={`p-4 sm:p-5 transition-colors cursor-pointer ${
+                      paymentMethod === 'netbanking' ? 'bg-amber-50/40' : 'hover:bg-stone-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-3 cursor-pointer select-none">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                            paymentMethod === 'netbanking'
+                              ? 'border-[#E17726] bg-[#E17726]'
+                              : 'border-stone-300 bg-white'
+                          }`}
+                        >
+                          {paymentMethod === 'netbanking' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
+                        </div>
+                        <span className="font-semibold text-stone-900 text-[15px] sm:text-[17px]">
+                          Netbanking
+                        </span>
+                      </label>
+
+                      {/* Purple Bank Pillars badge */}
+                      <div className="p-1.5 rounded-md bg-indigo-600 text-white shadow-xs">
+                        <Building2 className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+
+                    {paymentMethod === 'netbanking' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        className="mt-3 pt-2.5 border-t border-amber-200/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[14px] text-stone-600 pl-8"
+                      >
+                        <span className="text-stone-500">All major Indian banks supported</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-stone-500">
+                          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Secured by Razorpay</span>
+                        </span>
+                      </motion.div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Delivery & Billing Address Card (as seen on jivadaya.org/shop/payment) */}
+                <div className="p-5 sm:p-6 uiverse-summary-card border border-stone-100 text-left">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[14px] font-semibold bg-teal-50 text-teal-800 border border-teal-200/80">
+                      Delivery &amp; Billing
+                    </span>
                     <button
                       type="button"
-                      onClick={handlePrevStep}
-                      className="text-xs font-semibold text-stone-500 hover:text-stone-800 transition-colors inline-flex items-center space-x-1 cursor-pointer"
+                      onClick={() => setCurrentStep('address')}
+                      className="text-[14px] font-semibold text-[#E17726] hover:text-[#c35b18] hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Back to Delivery</span>
+                      <span>✎</span>
+                      <span>Edit</span>
                     </button>
+                  </div>
+                  <div className="text-[14px] sm:text-[15px] text-stone-700 space-y-1">
+                    <p className="font-bold text-stone-900 text-[15px] sm:text-[17px]">
+                      {yourDetails.name || deliveryAddress.recipientName || 'Devotee / Customer'}
+                    </p>
+                    <p className="text-stone-600">
+                      {deliveryAddress.streetAddress || 'ISKCON NVCC Kondhwa'}
+                    </p>
+                    <p className="text-stone-600">
+                      {deliveryAddress.city ? `${deliveryAddress.city}, ` : ''}{deliveryAddress.zipCode || ''}
+                    </p>
+                    <p className="text-stone-600">
+                      {deliveryAddress.state ? `${deliveryAddress.state}, ` : ''}{deliveryAddress.country || 'India'}
+                    </p>
+                    {(yourDetails.phone || deliveryAddress.recipientPhone) && (
+                      <p className="text-stone-500 text-[14px] pt-1">
+                        Phone: {yourDetails.phone || deliveryAddress.recipientPhone}
+                      </p>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -2541,7 +2758,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 {/* Product Items List (Selected items for active order - shows all products) */}
                 <div className="space-y-3.5">
                   {selectedItems.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-stone-500 space-y-2">
+                    <div className="py-6 text-center text-[14px] text-stone-500 space-y-2">
                       <p className="font-semibold text-stone-700">No items selected for this order</p>
                       <p>Tick the checkbox in Step 1 to select items for checkout.</p>
                     </div>
@@ -2566,31 +2783,31 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               />
                             </div>
                             {/* Quantity Badge */}
-                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#3E2312] text-white text-[11px] font-bold flex items-center justify-center shadow-md ring-2 ring-white">
+                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#3E2312] text-white text-[13px] font-bold flex items-center justify-center shadow-md ring-2 ring-white">
                               {item.quantity}
                             </span>
                           </div>
 
                           {/* Product Name & Subtitle */}
                           <div className="flex-1 min-w-0 pr-1 pt-0.5">
-                            <p className="text-xs sm:text-sm font-semibold text-stone-800 leading-snug line-clamp-2">
+                            <p className="text-[14px] sm:text-[15px] font-semibold text-stone-800 leading-snug line-clamp-2">
                               {itemTitle}
                               {itemLanguage && <span className="font-normal text-stone-500"> : {itemLanguage}</span>}
                             </p>
-                            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-stone-500">
                               <span className="font-medium text-stone-700 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200">
                                 Qty: <strong>{item.quantity}</strong>
                               </span>
                               {item.quantity > 1 && (
-                                <span>({formatCurrency(itemPrice, currency)} each)</span>
+                                <span>({formatUsd(itemPrice)} each)</span>
                               )}
                             </div>
                           </div>
 
                           {/* Product Total Amount */}
                           <div className="text-right flex-shrink-0 pt-0.5">
-                            <span className="text-xs sm:text-sm font-bold text-stone-800 whitespace-nowrap">
-                              {formatCurrency(itemPrice * item.quantity, currency)}
+                            <span className="text-[14px] sm:text-[15px] font-bold text-stone-800 whitespace-nowrap">
+                              {formatUsd(itemPrice * item.quantity)}
                             </span>
                           </div>
                         </div>
@@ -2601,27 +2818,27 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                 {/* Unselected Items Saved in Cart Accordion/Notice */}
                 {unselectedItems.length > 0 && (
-                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs space-y-2">
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-[14px] space-y-2">
                     <div className="flex items-center justify-between text-stone-700">
-                      <span className="font-bold text-[11px] uppercase tracking-wider text-amber-800">
+                      <span className="font-bold text-[13px] uppercase tracking-wider text-amber-800">
                         Saved in Bag ({unselectedItems.length} {unselectedItems.length === 1 ? 'item' : 'items'})
                       </span>
                       <button
                         type="button"
                         onClick={() => onToggleSelectAll && onToggleSelectAll(true)}
-                        className="text-[11px] font-bold text-[#E17726] hover:underline cursor-pointer"
+                        className="text-[13px] font-bold text-[#E17726] hover:underline cursor-pointer"
                       >
                         Select All
                       </button>
                     </div>
                     <div className="space-y-1.5 max-h-28 overflow-y-auto">
                       {unselectedItems.map((item) => (
-                        <div key={item.book.id} className="flex items-center justify-between text-xs py-0.5">
+                        <div key={item.book.id} className="flex items-center justify-between text-[14px] py-0.5">
                           <span className="truncate max-w-[170px] text-stone-600">{item.book.title} (x{item.quantity})</span>
                           <button
                             type="button"
                             onClick={() => onToggleSelectItem && onToggleSelectItem(item.book.id)}
-                            className="text-[10px] font-bold text-[#E17726] bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 transition-colors cursor-pointer"
+                            className="text-[12px] font-bold text-[#E17726] bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 transition-colors cursor-pointer"
                           >
                             + Select
                           </button>
@@ -2639,7 +2856,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       value={discountCode}
                       onChange={(e) => setDiscountCode(e.target.value)}
                       placeholder="Apply coupon code..."
-                      className="uiverse-coupon-field text-xs text-stone-800"
+                      className="uiverse-coupon-field text-[14px] text-stone-800"
                     />
                     <button
                       type="button"
@@ -2657,7 +2874,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     </button>
                   </div>
                   {discountMessage && (
-                    <p className="text-[11px] text-emerald-600 font-medium mt-1">{discountMessage}</p>
+                    <p className="text-[13px] text-emerald-600 font-medium mt-1">{discountMessage}</p>
                   )}
                 </div>
 
@@ -2665,41 +2882,41 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 <div className="border-t border-stone-200" />
 
                 {/* Cost Breakdown Details (zanina-yassine .details style) */}
-                <div className="space-y-2 text-xs sm:text-[13px]">
+                <div className="space-y-2 text-[14px] sm:text-[15px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#707175] uppercase">Delivery</span>
+                    <span className="text-[13px] font-bold text-[#707175] uppercase">Delivery</span>
                     <span className="font-semibold text-[#47484b]">
-                      {shippingFee === 0 ? 'Free' : formatCurrency(shippingFee, currency)}
+                      {shippingFee === 0 ? 'Free' : formatUsd(shippingFee)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#707175] uppercase">Subtotal</span>
+                    <span className="text-[13px] font-bold text-[#707175] uppercase">Subtotal</span>
                     <span className="font-semibold text-[#47484b]">
-                      {formatCurrency(subtotal, currency)}
+                      {formatUsd(subtotal)}
                     </span>
                   </div>
 
                   {appliedDiscount > 0 && (
                     <div className="flex items-center justify-between text-emerald-600">
-                      <span className="text-[11px] font-bold uppercase">Discount</span>
+                      <span className="text-[13px] font-bold uppercase">Discount</span>
                       <span className="font-semibold">
-                        -{formatCurrency(appliedDiscount, currency)}
+                        -{formatUsd(appliedDiscount)}
                       </span>
                     </div>
                   )}
 
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#707175] uppercase">Taxes</span>
+                    <span className="text-[13px] font-bold text-[#707175] uppercase">Taxes</span>
                     <span className="font-semibold text-[#47484b]">
-                      {formatCurrency(0, currency)}
+                      {formatUsd(0)}
                     </span>
                   </div>
                 </div>
 
                 {/* Optional 80G Contribution */}
                 <div>
-                  <label className="flex items-start space-x-2 text-[11px] text-stone-500 cursor-pointer">
+                  <label className="flex items-start space-x-2 text-[13px] text-stone-500 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={includeDonationReceipt}
@@ -2711,103 +2928,67 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 </div>
               </div>
 
-              {/* Uiverse Checkout Footer with Total Price & Confirm Action */}
-              <div className="uiverse-checkout-footer flex-col sm:flex-row gap-3">
-                <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold text-[#707175] tracking-wider">Total Amount</span>
-                  <div className="text-xl sm:text-2xl font-black text-[#2B2B2F] tracking-tight">
-                    {formatCurrency(grandTotal, currency)}
+              {/* Checkout footer: total row, full-width action, secondary links */}
+              <div className="uiverse-checkout-footer">
+                {Object.keys(stepErrors).length > 0 && currentStep === 'address' && (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700 space-y-1">
+                    <p className="font-bold">Please fix these before continuing:</p>
+                    <ul className="list-disc pl-5">
+                      {Object.values(stepErrors).slice(0, 5).map((m) => (<li key={m}>{m}</li>))}
+                    </ul>
                   </div>
+                )}
+                <div className="flex w-full items-end justify-between">
+                  <span className="text-[13px] uppercase font-bold text-[#707175] tracking-wider pb-1">Total Amount</span>
+                  <span className="text-[28px] leading-none font-black text-[#2B2B2F] tracking-tight">
+                    {formatUsd(grandTotal)}
+                  </span>
                 </div>
 
-                {/* Action Button inside footer */}
-                {currentStep === 'payment' && paymentMethod === 'card' ? (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={handleCheckoutNow}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') handleCheckoutNow();
-                    }}
-                    className="pos-payment-btn scale-90 sm:scale-100 origin-right cursor-pointer"
-                    title="Click to Pay with Card"
-                  >
-                    <div className="pos-left-side">
-                      <div className="pos-card-anim">
-                        <div className="pos-card-line" />
-                        <div className="pos-buttons" />
-                      </div>
-                      <div className="pos-post">
-                        <div className="pos-post-line" />
-                        <div className="pos-screen">
-                          <div className="pos-dollar">{currency === 'INR' ? '₹' : '$'}</div>
-                        </div>
-                        <div className="pos-numbers" />
-                        <div className="pos-numbers-line2" />
-                      </div>
-                    </div>
-                    <div className="pos-right-side">
-                      <div className="pos-new">Pay {formatCurrency(grandTotal, currency)}</div>
-                      <svg
-                        className="pos-arrow"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                        <polyline points="12 5 19 12 12 19" />
-                      </svg>
-                    </div>
-                  </div>
-                ) : currentStep === 'payment' && paymentMethod === 'cod' ? (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={handleCheckoutNow}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') handleCheckoutNow();
-                    }}
-                    className="cursor-pointer"
-                    title="Click to Confirm Pay on Delivery"
-                  >
+                {currentStep === 'payment' ? (
+                  <div className="w-full">
                     <button
                       type="button"
                       disabled={cartItems.length === 0 || isSubmitting}
-                      className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-amber-600 to-[#E17726] shadow-sm hover:opacity-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                      onClick={handleCheckoutNow}
+                      className="w-full py-3.5 px-6 rounded-xl font-bold text-[16px] sm:text-[17px] text-white bg-gradient-to-r from-[#E17726] to-[#c35b18] hover:from-[#c35b18] hover:to-[#a84c12] shadow-lg shadow-orange-500/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <span>Place Order (COD)</span>
-                      <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                      {isSubmitting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Processing Secure Payment...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-4 h-4 opacity-90" />
+                          <span>Pay now</span>
+                          <span className="font-extrabold">({formatUsd(grandTotal)})</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handlePrevStep}
+                      className="mt-3 w-full text-center text-[14px] font-semibold text-[#E17726] hover:text-[#c35b18] transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>Back to delivery details</span>
                     </button>
                   </div>
                 ) : (
                   <button
                     type="button"
                     disabled={cartItems.length === 0 || isSubmitting}
-                    onClick={() => {
-                      if (currentStep === 'payment') {
-                        handleCheckoutNow();
-                      } else {
-                        handleNextStep();
-                      }
-                    }}
-                    className={`py-2.5 px-6 rounded-xl font-bold text-xs sm:text-sm text-white shadow-sm transition-all flex items-center justify-center space-x-1 cursor-pointer ${
+                    onClick={handleNextStep}
+                    className={`w-full py-3.5 px-6 rounded-xl font-bold text-[16px] text-white shadow-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
                       cartItems.length === 0
                         ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
                         : 'bg-gradient-to-r from-[#e17726] to-[#c35b18] hover:opacity-95 active:scale-[0.99]'
                     }`}
                   >
-                    {isSubmitting ? (
-                      <span>Processing...</span>
-                    ) : (
-                      <>
-                        <span>Confirm Step</span>
-                        <ChevronRight className="w-4 h-4 stroke-[2.5]" />
-                      </>
-                    )}
+                    <span>Confirm Step</span>
+                    <ChevronRight className="w-4 h-4 stroke-[2.5]" />
                   </button>
                 )}
               </div>
@@ -2820,7 +3001,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     playPageTurnSound();
                     onBackToShop();
                   }}
-                  className="text-[#d96b27] hover:text-[#b85311] text-xs font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="text-[#d96b27] hover:text-[#b85311] text-[14px] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Back to Cart</span>
@@ -2836,51 +3017,51 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       {/* ========================================================================= */}
       <AnimatePresence>
         {showAuthModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm overscroll-contain overflow-hidden">
+          <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm overscroll-contain overflow-hidden">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-stone-200 relative overflow-hidden"
+              className="auth-modal-card max-w-xl w-full max-h-[92vh] flex flex-col relative overflow-hidden"
             >
               {/* Decorative top gradient */}
-              <div className="h-2 bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 flex-shrink-0" />
+              <div className="h-1.5 bg-gradient-to-r from-[#F6A04D] via-[#E17726] to-[#C65A12] flex-shrink-0" />
 
               {/* Close button */}
               <button
                 type="button"
                 onClick={() => setShowAuthModal(false)}
-                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition-colors cursor-pointer z-10"
+                className="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/90 border border-stone-200 shadow-sm hover:bg-stone-100 text-stone-500 hover:text-stone-900 flex items-center justify-center transition-all hover:rotate-90 cursor-pointer z-10"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-4">
+              <div className="p-6 sm:p-8 overflow-y-auto overscroll-contain space-y-5">
                 {/* Modal Title & Tab Switcher */}
-                <div className="flex items-center space-x-3 pr-8">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-100/80 text-[#E17726] flex items-center justify-center flex-shrink-0 shadow-2xs">
+                <div className="flex items-center gap-4 pr-10">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F6A04D] to-[#E17726] text-white flex items-center justify-center flex-shrink-0 shadow-[0_10px_22px_-8px_rgba(225,119,38,0.7)]">
                     {authModalMode === 'login' ? <LogIn className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
                   </div>
                   <div>
-                    <h3 className="font-serif font-bold text-lg text-stone-900 leading-tight">
-                      {authModalMode === 'login' ? 'Devotee Login' : 'Create Devotee Account & Saved ID'}
+                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2E1F14] leading-tight tracking-tight">
+                      {authModalMode === 'login' ? 'Devotee Login' : 'Create Devotee Account'}
                     </h3>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-[15px] leading-snug text-stone-500 mt-1">
                       {authModalMode === 'login'
-                        ? 'Log in to auto-fill your saved address & contact details instantly.'
-                        : 'Register your complete profile & address once for instant 1-click checkout anytime.'}
+                        ? 'Log in to fill your contact details instantly.'
+                        : 'Sign up once with your name, email and mobile number. You add your delivery address at checkout.'}
                     </p>
                   </div>
                 </div>
 
                 {/* Tab Pill */}
-                <div className="grid grid-cols-2 p-1 bg-stone-100 rounded-xl">
+                <div className="grid grid-cols-2 p-1.5 bg-[#F4EFE8] rounded-2xl border border-[#EAE2D6]">
                   <button
                     type="button"
-                    onClick={() => setAuthModalMode('login')}
-                    className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    onClick={() => { setAuthModalMode('login'); setForgotStage(null); setOtpStage(false); setAuthErrors({}); }}
+                    className={`py-2.5 text-[15px] font-semibold rounded-xl transition-all cursor-pointer ${
                       authModalMode === 'login'
-                        ? 'bg-white text-stone-900 shadow-2xs'
+                        ? 'bg-white text-[#C65A12] shadow-[0_4px_12px_-4px_rgba(46,31,20,0.25)]'
                         : 'text-stone-500 hover:text-stone-800'
                     }`}
                   >
@@ -2888,10 +3069,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAuthModalMode('signin')}
-                    className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    onClick={() => { setAuthModalMode('signin'); setForgotStage(null); setOtpStage(false); setAuthErrors({}); }}
+                    className={`py-2.5 text-[15px] font-semibold rounded-xl transition-all cursor-pointer ${
                       authModalMode === 'signin'
-                        ? 'bg-white text-stone-900 shadow-2xs'
+                        ? 'bg-white text-[#C65A12] shadow-[0_4px_12px_-4px_rgba(46,31,20,0.25)]'
                         : 'text-stone-500 hover:text-stone-800'
                     }`}
                   >
@@ -2900,160 +3081,249 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleAuthSubmit} className="space-y-3.5 pt-1">
+                {forgotStage ? (
+                  <form onSubmit={forgotStage === 'email' ? handleForgotSend : handleForgotReset} noValidate className="space-y-5 pt-1">
+                    <div className="auth-section space-y-4">
+                      <span className="auth-section-title">
+                        <span className="auth-step">🔑</span>
+                        <span>{forgotStage === 'email' ? 'Forgot your password?' : 'Set a new password'}</span>
+                      </span>
+                      {forgotStage === 'email' ? (
+                        <>
+                          <p className="text-[15px] text-stone-600 leading-relaxed">
+                            Enter the email you signed up with. We will email you a 6-digit code to reset your password.
+                          </p>
+                          <div className="space-y-1.5">
+                            <label className="auth-label">Email Address *</label>
+                            <input
+                              type="email"
+                              autoFocus
+                              value={authEmail}
+                              onChange={(e) => setAuthEmail(e.target.value)}
+                              placeholder="you@example.com"
+                              className="auth-field"
+                            />
+                            <FieldErr m={authErrors.email} />
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-[15px] text-stone-600 leading-relaxed">
+                            If <strong className="text-stone-900">{authEmail}</strong> has an account, a 6-digit code is on its way. Enter it with your new password. The code is valid for 10 minutes.
+                          </p>
+                          {forgotDevCode && (
+                            <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+                              Testing mode (email service not set up): your code is <strong className="tracking-widest">{forgotDevCode}</strong>
+                            </p>
+                          )}
+                          <div className="space-y-1.5">
+                            <label className="auth-label">Verification code *</label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              maxLength={6}
+                              autoFocus
+                              value={forgotCode}
+                              onChange={(e) => { setForgotCode(e.target.value.replace(/\D/g, '')); setAuthErrors({}); }}
+                              placeholder="______"
+                              className="auth-field text-center text-[22px] tracking-[0.5em] font-bold"
+                            />
+                            <FieldErr m={authErrors.otp} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="auth-label">New password *</label>
+                            <input
+                              type="password"
+                              autoComplete="new-password"
+                              value={forgotPw}
+                              onChange={(e) => { setForgotPw(e.target.value); setAuthErrors((p) => ({ ...p, password: '' })); }}
+                              placeholder="At least 6 characters"
+                              className="auth-field"
+                            />
+                            <FieldErr m={authErrors.password} />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="auth-label">Confirm new password *</label>
+                            <input
+                              type="password"
+                              autoComplete="new-password"
+                              value={forgotPw2}
+                              onChange={(e) => { setForgotPw2(e.target.value); setAuthErrors((p) => ({ ...p, password2: '' })); }}
+                              placeholder="Type it again"
+                              className="auth-field"
+                            />
+                            <FieldErr m={authErrors.password2} />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <div className="space-y-3">
+                      <button type="submit" disabled={otpBusy} className="auth-submit w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+                        <LogIn className="w-4 h-4" />
+                        <span>{otpBusy ? 'Please wait…' : forgotStage === 'email' ? 'Email me a code' : 'Change password & log in'}</span>
+                      </button>
+                      <div className="flex items-center justify-between text-[14px]">
+                        <button type="button" onClick={() => { setForgotStage(null); setAuthErrors({}); }} className="font-semibold text-stone-500 hover:underline cursor-pointer">
+                          ← Back to login
+                        </button>
+                        {forgotStage === 'code' && (
+                          <button type="button" onClick={() => handleForgotSend()} disabled={otpResendIn > 0 || otpBusy} className="font-semibold text-[#E17726] hover:underline cursor-pointer disabled:text-stone-400 disabled:no-underline disabled:cursor-not-allowed">
+                            {otpResendIn > 0 ? `Resend code in ${otpResendIn}s` : 'Resend code'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </form>
+                ) : otpStage ? (
+                  <form onSubmit={handleVerifyOtp} noValidate className="space-y-5 pt-1">
+                    <div className="auth-section space-y-4">
+                      <span className="auth-section-title">
+                        <span className="auth-step">✉</span>
+                        <span>Verify your email</span>
+                      </span>
+                      <p className="text-[15px] text-stone-600 leading-relaxed">
+                        We sent a 6-digit code to <strong className="text-stone-900">{otpEmail}</strong>. Enter it below to confirm this email belongs to you. It is valid for 10 minutes.
+                      </p>
+                      {otpDevCode && (
+                        <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+                          Testing mode (email service not set up): your code is <strong className="tracking-widest">{otpDevCode}</strong>
+                        </p>
+                      )}
+                      <div className="space-y-1.5">
+                        <label className="auth-label">Verification code *</label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          autoFocus
+                          value={otpCode}
+                          onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '')); setAuthErrors({}); }}
+                          placeholder="______"
+                          className="auth-field text-center text-[24px] tracking-[0.5em] font-bold"
+                        />
+                        <FieldErr m={authErrors.otp} />
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <button type="submit" disabled={otpBusy} className="auth-submit w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
+                        <LogIn className="w-4 h-4" />
+                        <span>{otpBusy ? 'Verifying…' : 'Verify & Continue'}</span>
+                      </button>
+                      <div className="flex items-center justify-between text-[14px]">
+                        <button type="button" onClick={() => { setOtpStage(false); setAuthErrors({}); }} className="font-semibold text-stone-500 hover:underline cursor-pointer">
+                          ← Change email
+                        </button>
+                        <button type="button" onClick={handleResendOtp} disabled={otpResendIn > 0 || otpBusy} className="font-semibold text-[#E17726] hover:underline cursor-pointer disabled:text-stone-400 disabled:no-underline disabled:cursor-not-allowed">
+                          {otpResendIn > 0 ? `Resend code in ${otpResendIn}s` : 'Resend code'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleAuthSubmit} noValidate className="space-y-5 pt-1">
+                  <div className="space-y-3">
+                    <GoogleSignInButton
+                      text={authModalMode === 'signin' ? 'signup_with' : 'signin_with'}
+                      disabled={otpBusy}
+                      onCredential={handleGoogleCredential}
+                      onError={(m) => setAuthErrors({ google: m })}
+                    />
+                    <FieldErr m={authErrors.google} />
+                    <div className="flex items-center gap-3 text-[13px] text-stone-400">
+                      <span className="h-px flex-1 bg-stone-200" />
+                      <span>or use your email</span>
+                      <span className="h-px flex-1 bg-stone-200" />
+                    </div>
+                  </div>
                   {authModalMode === 'signin' ? (
                     <>
                       {/* Section 1: Devotee Contact Information */}
-                      <div className="space-y-2.5 bg-stone-50/70 p-3.5 rounded-2xl border border-stone-200/80">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#E17726] flex items-center space-x-1">
-                          <User className="w-3.5 h-3.5" />
-                          <span>1. Devotee Contact Information</span>
+                      <div className="auth-section space-y-4">
+                        <span className="auth-section-title">
+                          <span className="auth-step">1</span>
+                          <span>Devotee Contact Information</span>
                         </span>
 
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-stone-700">Full Name *</label>
+                        <div className="space-y-1.5">
+                          <label className="auth-label">Full Name *</label>
                           <input
                             type="text"
                             required
                             value={authName}
                             onChange={(e) => setAuthName(e.target.value)}
-                            placeholder="e.g. Parth Deshmukh"
-                            className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                            placeholder="Full name"
+                            className="auth-field"
                           />
+<FieldErr m={authErrors.name} />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-stone-700">Email Address (Login ID) *</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <label className="auth-label">Email Address (Login ID) *</label>
                             <input
                               type="email"
                               required
                               value={authEmail}
                               onChange={(e) => setAuthEmail(e.target.value)}
-                              placeholder="e.g. parth.deshmukh@gmail.com"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                              placeholder="you@example.com"
+                              className="auth-field"
                             />
+<FieldErr m={authErrors.email} />
                           </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-stone-700">Phone Number *</label>
+                          <div className="space-y-1.5">
+                            <label className="auth-label">Phone Number *</label>
                             <input
                               type="tel"
                               required
                               value={authPhone}
                               onChange={(e) => setAuthPhone(e.target.value)}
-                              placeholder="e.g. +91 98765 43210"
-                              className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                              placeholder="10-digit mobile number"
+                              className="auth-field"
                             />
+<FieldErr m={authErrors.phone} />
                           </div>
                         </div>
 
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-stone-700">Create Password *</label>
+                        <div className="space-y-1.5">
+                          <label className="auth-label">Create Password *</label>
                           <input
                             type="password"
                             required
                             value={authPassword}
                             onChange={(e) => setAuthPassword(e.target.value)}
                             placeholder="Create a secure password"
-                            className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                            className="auth-field"
                           />
+<FieldErr m={authErrors.password} />
                         </div>
                       </div>
 
-                      {/* Section 2: Complete Address (Auto-linked to this ID) */}
-                      <div className="space-y-2.5 bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200/80">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#E17726] flex items-center space-x-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          <span>2. Permanent Delivery Address (Auto-Saved)</span>
-                        </span>
-
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-stone-700">Street Address / House / Flat / Society *</label>
-                          <input
-                            type="text"
-                            required
-                            value={authStreetAddress}
-                            onChange={(e) => setAuthStreetAddress(e.target.value)}
-                            placeholder="e.g. Classic heights, nr Shani mandir, Balajinagar"
-                            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-stone-700">City *</label>
-                            <input
-                              type="text"
-                              required
-                              value={authCity}
-                              onChange={(e) => setAuthCity(e.target.value)}
-                              placeholder="e.g. Pune"
-                              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-stone-700">State *</label>
-                            <input
-                              type="text"
-                              required
-                              value={authState}
-                              onChange={(e) => setAuthState(e.target.value)}
-                              placeholder="e.g. Maharashtra"
-                              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between">
-                              <label className="text-xs font-bold text-stone-700">PIN / ZIP Code *</label>
-                              <span className="text-[10px] text-[#E17726] font-medium">Auto-fills</span>
-                            </div>
-                            <input
-                              type="text"
-                              required
-                              value={authZipCode}
-                              onChange={(e) => handleAuthZipChange(e.target.value)}
-                              placeholder="e.g. 411043"
-                              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-stone-700">Country</label>
-                            <input
-                              type="text"
-                              value={authCountry}
-                              onChange={(e) => setAuthCountry(e.target.value)}
-                              placeholder="India"
-                              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
-                            />
-                          </div>
-                        </div>
-                      </div>
                     </>
                   ) : (
                     <>
                       {/* Login Form Mode */}
                       <div className="space-y-3">
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-stone-700">Email Address (Login ID) *</label>
+                        <div className="space-y-1.5">
+                          <label className="auth-label">Email Address (Login ID) *</label>
                           <input
                             type="email"
                             required
                             value={authEmail}
                             onChange={(e) => setAuthEmail(e.target.value)}
-                            placeholder="e.g. parth.deshmukh@gmail.com"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                            placeholder="you@example.com"
+                            className="auth-field"
                           />
+<FieldErr m={authErrors.email} />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-stone-700">Password *</label>
-                            <span className="text-[10px] text-[#E17726] hover:underline cursor-pointer">
-                              Forgot?
-                            </span>
+                            <label className="auth-label">Password *</label>
+                            <button type="button" onClick={openForgot} className="text-[14px] font-semibold text-[#E17726] hover:underline cursor-pointer">
+                              Forgot password?
+                            </button>
                           </div>
                           <input
                             type="password"
@@ -3061,37 +3331,40 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             value={authPassword}
                             onChange={(e) => setAuthPassword(e.target.value)}
                             placeholder="Enter password"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E17726]/40 transition-all"
+                            className="auth-field"
                           />
+<FieldErr m={authErrors.password} />
                         </div>
                       </div>
                     </>
                   )}
 
                   {/* 1-Click Fast Fill Notice */}
-                  <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-900 space-y-1">
-                    <div className="font-bold flex items-center space-x-1.5 text-[#E17726]">
+                  <div className="auth-notice space-y-1.5">
+                    <div className="font-bold text-[15px] flex items-center gap-2 text-[#C65A12]">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Saved ID Auto-Fill Engine</span>
+                      <span>Quick checkout</span>
                     </div>
-                    <p className="text-stone-600 leading-tight">
+                    <p className="text-[14px] text-stone-600 leading-relaxed">
                       {authModalMode === 'signin'
-                        ? 'Registering saves all your address and contact fields to your ID. Anytime you shop, selecting this ID from the dropdown instantly fills everything!'
-                        : 'Logging in auto-populates your name, email, phone number, and full delivery address in 1 click.'}
+                        ? 'We email a 6-digit code to confirm your email. After that, your contact details are filled in automatically every time you shop.'
+                        : 'Logging in fills your name, email and mobile number in one click.'}
                     </p>
                   </div>
 
                   {/* Submit Button */}
-                  <div className="pt-2">
+                  <div className="pt-1">
                     <button
                       type="submit"
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-amber-500 via-[#E17726] to-orange-600 text-white text-xs font-extrabold tracking-wider uppercase shadow-md hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center space-x-2"
+                      disabled={otpBusy}
+                      className="auth-submit w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <LogIn className="w-4 h-4" />
-                      <span>{authModalMode === 'login' ? 'Login & Auto-fill Details' : 'Register ID with Complete Address'}</span>
+                      <span>{otpBusy ? 'Please wait…' : authModalMode === 'login' ? 'Login & Auto-fill Details' : 'Create account & email me a code'}</span>
                     </button>
                   </div>
                 </form>
+                )}
               </div>
             </motion.div>
           </div>
@@ -3103,7 +3376,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       {/* ========================================================================= */}
       <AnimatePresence>
         {showMapsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -3133,11 +3406,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       <h3 className="font-serif font-bold text-lg text-stone-900">
                         Google Maps Location Finder
                       </h3>
-                      <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase">
+                      <span className="text-[12px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase">
                         Live Auto-Fill
                       </span>
                     </div>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-[14px] text-stone-500">
                       Search, pick, or detect your location to automatically populate Street address, City, State, and Zip code.
                     </p>
                   </div>
@@ -3148,7 +3421,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   type="button"
                   onClick={handleDetectGPS}
                   disabled={isDetectingGPS}
-                  className="w-full p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 border border-emerald-300/80 text-emerald-900 text-xs font-bold shadow-2xs hover:shadow-xs transition-all flex items-center justify-between cursor-pointer group"
+                  className="w-full p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 border border-emerald-300/80 text-emerald-900 text-[14px] font-bold shadow-2xs hover:shadow-xs transition-all flex items-center justify-between cursor-pointer group"
                 >
                   <div className="flex items-center space-x-2.5">
                     <div className="w-8 h-8 rounded-xl bg-white text-emerald-700 shadow-2xs flex items-center justify-center">
@@ -3158,7 +3431,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       <span className="block font-bold">
                         {isDetectingGPS ? 'Detecting current GPS location...' : 'Use Current Device Location (GPS)'}
                       </span>
-                      <span className="text-[10px] text-emerald-700 font-normal">
+                      <span className="text-[12px] text-emerald-700 font-normal">
                         1-Click instant pinpoint & address resolution
                       </span>
                     </div>
@@ -3174,7 +3447,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     value={mapsSearchQuery}
                     onChange={(e) => setMapsSearchQuery(e.target.value)}
                     placeholder="Search address, society, temple or landmark (e.g. Pune, Balajinagar, Vrindavan)"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-[14px] text-stone-900 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition-all"
                   />
                 </div>
 
@@ -3196,13 +3469,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     <div className="w-8 h-8 rounded-full bg-rose-500 text-white shadow-lg flex items-center justify-center ring-4 ring-rose-200/80 animate-bounce">
                       <MapPin className="w-4 h-4 fill-white" />
                     </div>
-                    <div className="mt-1 px-2.5 py-0.5 rounded-full bg-stone-900/85 text-white text-[10px] font-bold backdrop-blur-xs shadow-md">
+                    <div className="mt-1 px-2.5 py-0.5 rounded-full bg-stone-900/85 text-white text-[12px] font-bold backdrop-blur-xs shadow-md">
                       {selectedMapPreset.title}
                     </div>
                   </div>
 
                   {/* Satellite / Terrain Badge */}
-                  <div className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-white/90 backdrop-blur-xs text-[10px] font-bold text-stone-700 border border-stone-200 flex items-center space-x-1 shadow-2xs">
+                  <div className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-white/90 backdrop-blur-xs text-[12px] font-bold text-stone-700 border border-stone-200 flex items-center space-x-1 shadow-2xs">
                     <Layers className="w-3 h-3 text-emerald-600" />
                     <span>Google Maps Verified Vector Platform</span>
                   </div>
@@ -3211,10 +3484,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 {/* Verified Location Suggestions */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+                    <span className="text-[14px] font-bold text-stone-700 uppercase tracking-wider">
                       Popular & Verified Locations
                     </span>
-                    <span className="text-[10px] text-stone-500">
+                    <span className="text-[12px] text-stone-500">
                       Click any to auto-populate
                     </span>
                   </div>
@@ -3241,14 +3514,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             <MapPin className="w-4 h-4 text-rose-500 mt-0.5 flex-shrink-0" />
                             <div className="min-w-0">
                               <div className="flex items-center space-x-2">
-                                <span className="font-serif font-bold text-xs text-stone-900 truncate">
+                                <span className="font-serif font-bold text-[14px] text-stone-900 truncate">
                                   {preset.title}
                                 </span>
-                                <span className="text-[9px] font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded-full flex-shrink-0">
+                                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded-full flex-shrink-0">
                                   {preset.tag}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-stone-500 truncate">
+                              <p className="text-[13px] text-stone-500 truncate">
                                 {preset.streetAddress}, {preset.city}, {preset.state} - {preset.zipCode}
                               </p>
                             </div>
@@ -3256,7 +3529,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
                           <button
                             type="button"
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider flex-shrink-0 ml-2 shadow-2xs transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-extrabold uppercase tracking-wider flex-shrink-0 ml-2 shadow-2xs transition-colors"
                           >
                             Fill
                           </button>
@@ -3270,14 +3543,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowMapsModal(false)}
-                    className="px-4 py-2 rounded-full border border-stone-300 text-stone-700 text-xs font-bold hover:bg-stone-100 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-full border border-stone-300 text-stone-700 text-[14px] font-bold hover:bg-stone-100 transition-all cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApplyMapsLocation(selectedMapPreset)}
-                    className="px-6 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center space-x-1.5"
+                    className="px-6 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[14px] font-bold shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center space-x-1.5"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Apply Selected Address</span>
@@ -3291,7 +3564,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         {/* MANAGE & DELETE SAVED LOGIN IDS MODAL */}
         {/* ========================================================================= */}
         {showManageLoginsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm overscroll-contain overflow-hidden">
+          <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm overscroll-contain overflow-hidden">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -3320,7 +3593,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     <h3 className="font-serif font-bold text-lg text-stone-900 leading-tight">
                       Manage & Delete Saved Login IDs
                     </h3>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-[14px] text-stone-500">
                       Delete unwanted or duplicate login profiles ({savedProfiles.length} saved).
                     </p>
                   </div>
@@ -3331,15 +3604,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   {savedProfiles.length === 0 ? (
                     <div className="p-8 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-300 space-y-2">
                       <KeyRound className="w-8 h-8 text-stone-400 mx-auto" />
-                      <p className="text-xs font-bold text-stone-700">No Saved Login IDs</p>
-                      <p className="text-[11px] text-stone-500">All saved login accounts have been deleted.</p>
+                      <p className="text-[14px] font-bold text-stone-700">No Saved Login IDs</p>
+                      <p className="text-[13px] text-stone-500">All saved login accounts have been deleted.</p>
                       <button
                         type="button"
                         onClick={() => {
                           setShowManageLoginsModal(false);
                           handleOpenAuthModal('signin');
                         }}
-                        className="mt-2 inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#E17726] text-white text-xs font-bold shadow-xs hover:bg-[#c9631b] cursor-pointer"
+                        className="mt-2 inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-[#E17726] text-white text-[14px] font-bold shadow-xs hover:bg-[#c9631b] cursor-pointer"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Register New Login ID</span>
@@ -3358,27 +3631,27 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           }`}
                         >
                           <div className="flex items-start space-x-3 min-w-0">
-                            <div className="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 flex items-center justify-center flex-shrink-0 font-bold text-xs shadow-2xs mt-0.5">
+                            <div className="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 flex items-center justify-center flex-shrink-0 font-bold text-[14px] shadow-2xs mt-0.5">
                               {p.name.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center space-x-2 flex-wrap">
-                                <span className="font-serif font-bold text-xs text-stone-900 truncate">
+                                <span className="font-serif font-bold text-[14px] text-stone-900 truncate">
                                   {p.name}
                                 </span>
-                                <span className="text-[10px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
+                                <span className="text-[12px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
                                   {p.profileName}
                                 </span>
                                 {isSelected && (
-                                  <span className="text-[9px] font-bold text-amber-800 bg-amber-200 px-1.5 py-0.5 rounded-md">
+                                  <span className="text-[11px] font-bold text-amber-800 bg-amber-200 px-1.5 py-0.5 rounded-md">
                                     Active Selected
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-stone-600 truncate mt-0.5">
+                              <p className="text-[13px] text-stone-600 truncate mt-0.5">
                                 ✉️ {p.email} • 📞 {p.phone}
                               </p>
-                              <p className="text-[10px] text-stone-500 truncate">
+                              <p className="text-[12px] text-stone-500 truncate">
                                 📍 {p.streetAddress}, {p.city}, {p.state} - {p.zipCode}
                               </p>
                             </div>
@@ -3389,7 +3662,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSelectSavedAddress(p.id)}
-                                className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-all cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[14px] font-bold transition-all cursor-pointer"
                               >
                                 Select
                               </button>
@@ -3397,7 +3670,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeleteProfile(p.id)}
-                              className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold flex items-center space-x-1 transition-all cursor-pointer active:scale-95"
+                              className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[14px] font-bold flex items-center space-x-1 transition-all cursor-pointer active:scale-95"
                               title="Delete this login profile"
                             >
                               <Trash2 className="w-3.5 h-3.5 text-red-500" />
@@ -3418,7 +3691,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       setShowManageLoginsModal(false);
                       handleOpenAuthModal('signin');
                     }}
-                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-bold transition-all cursor-pointer"
+                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full border border-stone-300 text-stone-700 hover:bg-stone-100 text-[14px] font-bold transition-all cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5 text-[#E17726]" />
                     <span>+ Add New Login ID</span>
@@ -3426,7 +3699,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowManageLoginsModal(false)}
-                    className="px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-all cursor-pointer"
+                    className="px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-[14px] font-bold transition-all cursor-pointer"
                   >
                     Done
                   </button>

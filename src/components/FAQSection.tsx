@@ -3,77 +3,18 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { playPageTurnSound } from '../utils/sound';
-
-interface FAQItem {
-  id: string;
-  question: string;
-  answer: string;
-}
-
-// Exact questions & answers from the downloaded Framer FAQ component
-const FRAMER_FAQS: FAQItem[] = [
-  {
-    id: 'framer-1',
-    question: 'Do you take on small projects?',
-    answer: 'We’re flexible. Whether you need a complete identity or just a standout landing page, we’ll tailor our process to fit your scope — without compromising quality.',
-  },
-  {
-    id: 'framer-2',
-    question: 'Can you work with an existing brand?',
-    answer: 'Yes — we love working with existing brands. Whether you have a full identity system or just a logo and a color palette, we can build upon your foundation and create visuals, campaigns, or digital experiences that stay true to your brand while elevating it in fresh and strategic ways.',
-  },
-  {
-    id: 'framer-3',
-    question: 'What’s your typical project timeline?',
-    answer: 'It depends on the size and complexity, but most projects take 2–6 weeks. We’ll always set clear milestones before we start — no surprises.',
-  },
-  {
-    id: 'framer-4',
-    question: 'What happens after I reach out?',
-    answer: 'We’ll reply within a day or two to learn more about your project. If it’s a good fit, we’ll suggest a quick call to discuss scope, timeline, and next steps.',
-  },
-  {
-    id: 'framer-5',
-    question: 'Do you offer free consultations or discovery calls?',
-    answer: 'Yes, we do! Once we understand a bit about your project, we’ll set up a short call to explore how we can help — no pressure, no strings.',
-  },
-  {
-    id: 'framer-6',
-    question: 'Can I reach out if I’m not sure what I need yet?',
-    answer: 'Absolutely. Whether you have a clear brief or just a loose idea, we’re happy to explore it with you. No pressure — just a conversation.',
-  },
-];
-
-// Seva & Donation focused FAQs for seekers & donors
-const SEVA_FAQS: FAQItem[] = [
-  {
-    id: 'seva-1',
-    question: 'How do I receive an 80G tax exemption receipt for my donation?',
-    answer: 'All Indian donations are eligible for 50% tax exemption under Section 80G of the Income Tax Act. For online donations via UPI/gateway, the digital 80G receipt is generated instantly. For direct bank transfers, please WhatsApp your transfer UTR reference to +91 8010684671.',
-  },
-  {
-    id: 'seva-2',
-    question: 'How are funds allocated across the book distribution & feeding missions?',
-    answer: '100% of seva contributions are directly deployed to subsidized paper, printing, and vehicle logistics for rural outreach and sanctified Anna Daan Prasadam cooking. Devotees and volunteers serve selflessly without taking commercial honorariums.',
-  },
-  {
-    id: 'seva-3',
-    question: 'Can I sponsor Bhagavad-gitas or Srimad-Bhagavatam sets in memory of loved ones?',
-    answer: 'Yes! During checkout or by contacting our seva coordinator, you can add dedication names, family gotras, or auspicious memorial notes. Dedicated book distribution stamps are inscribed inside the sponsored scriptures.',
-  },
-  {
-    id: 'seva-4',
-    question: 'What is the Gita Dindi 2026 to Pandharpur mission?',
-    answer: 'Gita Dindi is an active pilgrimage seva where volunteers distribute thousands of Bhagavad-gitas and serve nutritious Prasadam to walking Varkari pilgrims journeying hundreds of kilometers across Maharashtra.',
-  },
-];
+import { useContent } from '../utils/siteContent';
+import { FAQS_DATA, type FAQItem } from '../data/faqs';
 
 export const FAQSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'general' | 'seva'>('general');
   // Default open first question just like Framer preview
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const currentFaqs = activeTab === 'general' ? FRAMER_FAQS : SEVA_FAQS;
+  const remoteFaqs = useContent<any>('faqs', FAQS_DATA);
+  const adminGeneral: FAQItem[] = remoteFaqs.filter((f: any) => f.group !== 'Seva & donations');
+  const adminSeva: FAQItem[] = remoteFaqs.filter((f: any) => f.group === 'Seva & donations');
+  const currentFaqs = activeTab === 'general' ? adminGeneral : adminSeva;
 
   const handleToggle = (id: string) => {
     try {

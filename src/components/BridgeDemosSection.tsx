@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
@@ -15,64 +15,64 @@ if (typeof window !== 'undefined') {
 const FRONT_ROWS_DATA = [
   // Row 1
   [
-    { src: '/bridge-assets/demos/front/1.jpg', alt: 'Bridge Demo 1', isRight: false },
-    { src: '/bridge-assets/demos/front/2.jpg', alt: 'Bridge Demo 2', isRight: false },
-    { src: '/bridge-assets/demos/front/3.jpg', alt: 'Bridge Demo 3', isRight: false },
-    { src: '/bridge-assets/demos/front/1_4.jpg', alt: 'Bridge Demo 4', isRight: true },
+    { src: '/jivadaya-tiles/front/1.jpg', alt: 'Devotees at a street book table with a crowd browsing books', isRight: false },
+    { src: '/jivadaya-tiles/front/2.jpg', alt: 'Devotee giving a Prabhupada book to a tourist on the street', isRight: false },
+    { src: '/jivadaya-tiles/front/3.jpg', alt: 'Devotee distributing books to a family on a train', isRight: false },
+    { src: '/jivadaya-tiles/front/1_4.jpg', alt: 'Young couple holding Srila Prabhupada books', isRight: true },
   ],
   // Row 2
   [
-    { src: '/bridge-assets/demos/front/4.jpg', alt: 'Bridge Demo 5' },
-    { src: '/bridge-assets/demos/front/5.jpg', alt: 'Bridge Demo 6' },
-    { src: '/bridge-assets/demos/front/6.jpg', alt: 'Bridge Demo 7' },
+    { src: '/jivadaya-tiles/front/4.jpg', alt: 'Devotees showing books to shoppers outside a shop' },
+    { src: '/jivadaya-tiles/front/5.jpg', alt: 'Devotees presenting framed gifts to local men during outreach' },
+    { src: '/jivadaya-tiles/front/6.jpg', alt: 'Devotees in front of the Jivadaya travelling sankirtan bus' },
   ],
   // Row 3
   [
-    { src: '/bridge-assets/demos/front/7.jpg', alt: 'Bridge Demo 8' },
-    { src: '/bridge-assets/demos/front/8.jpg', alt: 'Bridge Demo 9' },
-    { src: '/bridge-assets/demos/front/9.jpg', alt: 'Bridge Demo 10' },
+    { src: '/jivadaya-tiles/front/7.jpg', alt: 'Monk addressing a large audience of school students' },
+    { src: '/jivadaya-tiles/front/8.jpg', alt: 'Devotees and students holding placards at a book distribution event' },
+    { src: '/jivadaya-tiles/front/9.jpg', alt: 'Devotee addressing school children in assembly lines' },
   ],
   // Row 4
   [
-    { src: '/bridge-assets/demos/front/10.jpg', alt: 'Bridge Demo 11' },
-    { src: '/bridge-assets/demos/front/11.jpg', alt: 'Bridge Demo 12' },
-    { src: '/bridge-assets/demos/front/12.jpg', alt: 'Bridge Demo 13' },
+    { src: '/jivadaya-tiles/front/10.jpg', alt: 'Medical staff receiving Bhagavad-gita books from devotees' },
+    { src: '/jivadaya-tiles/front/11.jpg', alt: 'Devotee handing a book to a young man at night' },
+    { src: '/jivadaya-tiles/front/12.jpg', alt: 'Devotee giving books to a fisherman at Nasrapur' },
   ],
   // Row 5
   [
-    { src: '/bridge-assets/demos/front/13.jpg', alt: 'Bridge Demo 14' },
-    { src: '/bridge-assets/demos/front/14.jpg', alt: 'Bridge Demo 15' },
-    { src: '/bridge-assets/demos/front/15.jpg', alt: 'Bridge Demo 16' },
+    { src: '/jivadaya-tiles/front/13.jpg', alt: 'Men holding a Bhagavad-gita on a train journey' },
+    { src: '/jivadaya-tiles/front/14.jpg', alt: 'Orphanage children holding Bhagavad-gita books' },
+    { src: '/jivadaya-tiles/front/15.jpg', alt: 'Sannyasis and devotees garlanded on stage' },
   ],
   // Row 6
   [
-    { src: '/bridge-assets/demos/front/16.jpg', alt: 'Bridge Demo 17' },
-    { src: '/bridge-assets/demos/front/17.jpg', alt: 'Bridge Demo 18' },
-    { src: '/bridge-assets/demos/front/18.jpg', alt: 'Bridge Demo 19' },
+    { src: '/jivadaya-tiles/front/16.jpg', alt: 'Devotees serving prasadam on leaf plates' },
+    { src: '/jivadaya-tiles/front/17.jpg', alt: 'An ideal grihastha couple distributing books' },
+    { src: '/jivadaya-tiles/front/18.jpg', alt: 'From ICU to Gita: a journey of healing' },
   ],
   // Row 7
   [
-    { src: '/bridge-assets/demos/front/19.jpg', alt: 'Bridge Demo 20' },
-    { src: '/bridge-assets/demos/front/20.jpg', alt: 'Bridge Demo 21' },
-    { src: '/bridge-assets/demos/front/21.jpg', alt: 'Bridge Demo 22' },
+    { src: '/jivadaya-tiles/front/19.jpg', alt: 'Initiation by HH Radhanath Swami' },
+    { src: '/jivadaya-tiles/front/20.jpg', alt: 'Books of Light, Blessings Bright: Ganesh Chaturthi book distribution' },
+    { src: '/jivadaya-tiles/front/21.jpg', alt: 'Narayanpur day of service: Blocked Roads, Open Hearts' },
   ],
   // Row 8
   [
-    { src: '/bridge-assets/demos/front/22.jpg', alt: 'Bridge Demo 23' },
-    { src: '/bridge-assets/demos/front/23.jpg', alt: 'Bridge Demo 24' },
-    { src: '/bridge-assets/demos/front/24.jpg', alt: 'Bridge Demo 25' },
+    { src: '/jivadaya-tiles/front/22.jpg', alt: 'Muslim gentleman at the ISKCON Pune Ratha Yatra' },
+    { src: '/jivadaya-tiles/front/23.jpg', alt: 'Lionel Messi and the Spanish Bhagavad-gita' },
+    { src: '/jivadaya-tiles/front/24.jpg', alt: 'A day of divine bliss: ODI-TSF sankirtan festival' },
   ],
 ];
 
 // All 14 Back Demos in 7 rows matching OG site
 const BACK_ROWS_DATA = [
-  [{ src: '/bridge-assets/demos/back/1.jpg' }, { src: '/bridge-assets/demos/back/2.jpg' }],
-  [{ src: '/bridge-assets/demos/back/3.jpg' }, { src: '/bridge-assets/demos/back/4.jpg' }],
-  [{ src: '/bridge-assets/demos/back/5.jpg' }, { src: '/bridge-assets/demos/back/6.jpg' }],
-  [{ src: '/bridge-assets/demos/back/7.jpg' }, { src: '/bridge-assets/demos/back/8.jpg' }],
-  [{ src: '/bridge-assets/demos/back/9.jpg' }, { src: '/bridge-assets/demos/back/10.jpg' }],
-  [{ src: '/bridge-assets/demos/back/11.jpg' }, { src: '/bridge-assets/demos/back/12.jpg' }],
-  [{ src: '/bridge-assets/demos/back/13.jpg' }, { src: '/bridge-assets/demos/back/14.jpg' }],
+  [{ src: '/jivadaya-tiles/back/1.jpg', alt: 'Visitor welcomed as a divine guest at ISKCON Pune' }, { src: '/jivadaya-tiles/back/2.jpg', alt: 'RVC travelling sankirtan party at Pirangut' }],
+  [{ src: '/jivadaya-tiles/back/3.jpg', alt: 'Book distribution outreach at Nasrapur' }, { src: '/jivadaya-tiles/back/4.jpg', alt: 'ODI-TSF at Manjari and Wagholi' }],
+  [{ src: '/jivadaya-tiles/back/5.jpg', alt: 'Book stall at the Shanipar Ganesh Pandal' }, { src: '/jivadaya-tiles/back/6.jpg', alt: 'Devotees at the Ganesh Pandal book stall' }],
+  [{ src: '/jivadaya-tiles/back/7.jpg', alt: 'Ganeshotsav book distribution at the Ganesh Pandal' }, { src: '/jivadaya-tiles/back/8.jpg', alt: 'Narayanpur Datta Jayanti book distribution' }],
+  [{ src: '/jivadaya-tiles/back/9.jpg', alt: 'Narayanpur outreach with local families' }, { src: '/jivadaya-tiles/back/10.jpg', alt: 'Narayanpur day of service' }],
+  [{ src: '/jivadaya-tiles/back/11.jpg', alt: 'HH Lokanath Swami Maharaj before the deities' }, { src: '/jivadaya-tiles/back/12.jpg', alt: 'HH Guru Prasad Swami Maharaj lecturing' }],
+  [{ src: '/jivadaya-tiles/back/13.jpg', alt: 'HG Radheshyam Prabhu lecturing' }, { src: '/jivadaya-tiles/back/14.jpg', alt: 'Srimad Bhagavatam 18-volume English set' }],
 ];
 
 const FRONT_LABELS = [
@@ -85,7 +85,7 @@ const FRONT_LABELS = [
   { text: 'Latest Insights', isOriginal: false },
 ];
 
-const SIDE_LABELS = Array(7).fill('630+ Websites');
+const SIDE_LABELS = Array(7).fill('Sankirtan Headlines');
 
 interface BridgeDemosSectionProps {
   onOpenArticle?: (article: NewsArticle) => void;
@@ -364,7 +364,7 @@ export const BridgeDemosSection: React.FC<BridgeDemosSectionProps> = ({
                 >
                   <img
                     src={item.src}
-                    alt="demo back"
+                    alt={item.alt || ''}
                     loading="eager"
                     decoding="async"
                     draggable={false}
@@ -517,7 +517,7 @@ export const BridgeDemosSection: React.FC<BridgeDemosSectionProps> = ({
                 <span className="w-full h-[1.5px] bg-stone-900 block" />
                 <span className="w-full h-[1.5px] bg-stone-900 block" />
               </div>
-              <span className="font-serif font-black text-xl sm:text-2xl text-stone-900 leading-none">B</span>
+              <span className="font-serif font-black text-xl sm:text-2xl text-stone-900 leading-none">J</span>
             </div>
 
             {/* Left Photo (Article 1 Image) */}
@@ -570,7 +570,7 @@ export const BridgeDemosSection: React.FC<BridgeDemosSectionProps> = ({
                 <span className="w-full h-[1.5px] bg-emerald-300/80 block" />
                 <span className="w-full h-[1.5px] bg-emerald-300/80 block" />
               </div>
-              <span className="font-serif font-black text-xl sm:text-2xl text-emerald-200 leading-none">B</span>
+              <span className="font-serif font-black text-xl sm:text-2xl text-emerald-200 leading-none">J</span>
             </div>
 
             {/* Left Photo (Article 2 Image) */}
@@ -623,7 +623,7 @@ export const BridgeDemosSection: React.FC<BridgeDemosSectionProps> = ({
                 <span className="w-full h-[1.5px] bg-stone-900 block" />
                 <span className="w-full h-[1.5px] bg-stone-900 block" />
               </div>
-              <span className="font-serif font-black text-xl sm:text-2xl text-stone-900 leading-none">B</span>
+              <span className="font-serif font-black text-xl sm:text-2xl text-stone-900 leading-none">J</span>
             </div>
 
             {/* Left Photo (Article 3 Image) */}

@@ -1,25 +1,29 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { submitForm } from '../utils/submitForm';
+import { useSiteSettings } from '../utils/siteContent';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
+import { KnowledgebaseSection } from './KnowledgebaseSection';
 import '../styles/pellmell.css';
 
 const PHRASES: string[][] = [
-  ['We’re friendly.', 'We’re talented.', 'We answer fast.', 'Call us!'],
-  ['Think big.', 'Act bold.', 'Message us.'],
-  ['Got a Brief?', 'We’ve got the team to', 'make it happen.'],
-  ['Always open to bold', 'ideas and serious craft.', 'Let’s Talk!'],
-  ['Ready to turn ideas', 'into reality?', 'So are we.'],
-  ['Looking for a', 'creative partner?', 'You’re in the right place!'],
-  ['Your next big project', 'starts with a simple', 'message. Let’s chat!'],
+  ['Searching for wisdom?', 'We’re here to guide', 'your sacred journey.'],
+  ['Every book shared', 'is an eternal blessing.', 'Join our seva!'],
+  ['Order sacred books.', 'Distribute divine light.', 'Connect with us.'],
+  ['Questions on philosophy?', 'Our devotees are ready', 'to answer you.'],
+  ['Universal Mercy.', 'Compassion for all.', 'Let’s serve together!'],
+  ['Need bulk literature', 'for temple marathons?', 'We deliver nationwide.'],
+  ['Awaken divine love.', 'Nourish every heart.', 'Speak with our sevaks!'],
 ];
 
 export const ContactSection: React.FC = () => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [parisTime, setParisTime] = useState<string>('12:00:00');
-  const [londonTime, setLondonTime] = useState<string>('11:00:00');
+  const [puneTime, setPuneTime] = useState<string>('12:00:00');
+  const [vrindavanTime, setVrindavanTime] = useState<string>('12:00:00');
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const site = useSiteSettings();
   const [newsletterSuccess, setNewsletterSuccess] = useState(false);
   const [isNewsletterHovered, setIsNewsletterHovered] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
@@ -38,28 +42,26 @@ export const ContactSection: React.FC = () => {
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const loaderMarkRef = useRef<HTMLDivElement | null>(null);
   const contentWrapperRef = useRef<HTMLDivElement | null>(null);
+  const directContactRef = useRef<HTMLDivElement | null>(null);
 
-  // Live real-time clocks for Paris & London
+  const handleScrollToContact = () => {
+    directContactRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Live real-time clocks for Pune NVCC & Sacred Centers (IST)
   useEffect(() => {
     const updateTimes = () => {
       try {
         const now = new Date();
-        const p = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Europe/Paris',
+        const ist = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
           hour12: false,
         }).format(now);
-        const l = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Europe/London',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        }).format(now);
-        setParisTime(p);
-        setLondonTime(l);
+        setPuneTime(ist);
+        setVrindavanTime(ist);
       } catch (err) {
         // Fallback
       }
@@ -88,34 +90,42 @@ export const ContactSection: React.FC = () => {
     const currentWords = currentEl.querySelectorAll('.word');
     const nextWords = nextEl.querySelectorAll('.word');
 
-    // 1. Current words slide down below line mask
-    gsap.to(currentWords, {
-      yPercent: 200,
-      duration: 0.7,
-      ease: 'power3.out',
+    // Kill any active tweens to ensure clean, jitter-free state
+    gsap.killTweensOf(currentWords);
+    gsap.killTweensOf(nextWords);
+
+    const tl = gsap.timeline({
       onComplete: () => {
-        gsap.set(currentEl, { autoAlpha: 0 });
+        activeIndexRef.current = nextIdx;
+        isTransitioningRef.current = false;
       },
     });
 
-    // 2. Next words spring up from below line mask with elastic bounce
-    gsap.set(nextEl, { autoAlpha: 1 });
-    gsap.fromTo(
+    // 1. Current words slide down cleanly below line mask with stagger
+    tl.to(currentWords, {
+      yPercent: 125,
+      duration: 0.4,
+      stagger: 0.02,
+      ease: 'power2.in',
+    });
+
+    // Immediately hide previous element so it never overlaps or clashes
+    tl.set(currentEl, { autoAlpha: 0 });
+
+    // 2. Prepare next words below line mask
+    tl.set(nextEl, { autoAlpha: 1 });
+    tl.set(nextWords, { yPercent: 125 });
+
+    // 3. Next words spring up with authentic elastic bounce
+    tl.to(
       nextWords,
       {
-        yPercent: 120,
-      },
-      {
         yPercent: 0,
-        duration: 1.0,
-        stagger: 0.06,
-        ease: 'elastic.out(1, 0.88)',
-        delay: 0.35,
-        onComplete: () => {
-          activeIndexRef.current = nextIdx;
-          isTransitioningRef.current = false;
-        },
-      }
+        duration: 0.95,
+        stagger: 0.04,
+        ease: 'elastic.out(1.05, 0.75)',
+      },
+      '-=0.15'
     );
   };
 
@@ -294,9 +304,14 @@ export const ContactSection: React.FC = () => {
     return undefined;
   };
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) return;
+    const res = await submitForm('newsletter', { email: newsletterEmail.trim(), source: 'Contact page' });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     setNewsletterSuccess(true);
     setTimeout(() => {
       setNewsletterEmail('');
@@ -319,59 +334,31 @@ export const ContactSection: React.FC = () => {
           ref={loaderMarkRef}
           className="flex items-center gap-3 text-white select-none"
         >
-          <span className="text-3xl md:text-4xl font-bold tracking-tight font-sans">pellmell</span>
-          <span className="w-3 h-3 rounded-sm bg-white animate-pulse" />
+          <span className="text-xl md:text-2xl font-bold tracking-widest font-sans uppercase">Jivadaya Customer Care</span>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#E17726] animate-pulse" />
         </div>
       </div>
 
       <div ref={contentWrapperRef} className="w-full">
-        {/* 1. SLICE CONTACT HERO */}
-        <section className="SliceContact Slice --first">
-        <div className="wrapper-1290">
-          {/* AnimatedLogo "pellmell" */}
+        {/* Knowledgebase & Customer Care Section (modelled directly from jivadaya.org/helpdesk/customer-care-1/knowledgebase) */}
+        <KnowledgebaseSection onScrollToContact={handleScrollToContact} />
+
+        {/* Existing Contact Us Content (Moved Down) */}
+        <div ref={directContactRef} id="direct-contact-details">
+          <section className="SliceContact Slice" style={{ paddingTop: '64px' }}>
+          <div className="wrapper-1290">
+          {/* AnimatedLogo "JIVADAYA" */}
           <div className="SliceContact-logoWrap">
-            <div className="AnimatedLogo">
-              <svg
-                ref={logoRef}
-                viewBox="0 0 1290 354"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <g>
-                  {/* Letter 1: p */}
-                  <g className="letter-inner">
-                    <path d="M189.272 128.231C181.406 112.419 170.439 100.014 156.334 91.0163C142.228 82.0189 126.421 77.5393 108.912 77.5393C96.7349 77.5393 85.4277 80.1045 75.0281 85.235C67.8052 88.7956 61.9058 92.854 57.2543 97.4102C55.2122 99.4011 51.8087 97.9462 51.8087 95.0747V81.4063H0V353.626H51.8087V268.055C51.8087 265.145 55.25 263.69 57.2921 265.719C61.9436 270.352 67.843 274.41 75.0659 277.856C85.4655 282.872 96.6592 285.36 108.571 285.36C126.081 285.36 141.964 280.919 156.183 272.075C170.402 263.192 181.444 250.864 189.31 235.051C197.176 219.239 201.109 201.436 201.109 181.641C201.109 161.847 197.176 144.044 189.31 128.231H189.272ZM98.8148 240.258C71.36 240.258 49.0859 213.917 49.0859 181.45C49.0859 148.983 71.36 122.641 98.8148 122.641C126.27 122.641 148.544 148.983 148.544 181.45C148.544 213.917 126.27 240.258 98.8148 240.258Z" />
-                  </g>
-                  {/* Letter 2: e */}
-                  <g className="letter-inner">
-                    <path d="M408.949 138.837C403.881 121.378 393.973 106.79 379.263 95.0747C364.514 83.3972 344.207 77.5393 318.34 77.5393C299.545 77.5393 282.717 81.9806 267.893 90.8248C253.031 99.7074 241.421 112.036 233.026 127.848C224.63 143.661 220.471 161.464 220.471 181.258C220.471 201.053 224.706 218.933 233.215 234.86C241.724 250.787 253.636 263.192 269.027 272.075C284.381 280.957 301.587 285.36 320.647 285.36C345.53 285.36 365.913 280.038 381.758 269.356C397.604 258.674 408.117 244.24 413.184 225.977L362.926 212.883C360.127 222.378 355.325 229.538 348.442 234.286C341.597 239.033 332.824 241.407 322.16 241.407C311.495 241.407 302.684 239.033 294.932 234.286C287.179 229.538 281.28 222.532 277.233 213.266C274.586 207.255 272.884 200.363 271.977 192.821H413.6C415.642 174.305 414.016 156.296 408.949 138.837ZM273.641 155.798C275.91 144.966 281.204 135.972 289.486 128.817C297.769 121.662 307.789 118.084 319.55 118.084C331.312 118.084 340.993 121.738 348.593 129.047C356.193 136.355 361.374 145.272 364.134 155.798H273.641Z" />
-                  </g>
-                  {/* Letter 3: l */}
-                  <g className="letter-inner">
-                    <path d="M493.279 279.961V281.493H441.471V-0.374756H493.279V279.961Z" />
-                  </g>
-                  {/* Letter 4: l */}
-                  <g className="letter-inner">
-                    <path d="M579.955 279.961V281.493H528.146V-0.374756H579.955V279.961Z" />
-                  </g>
-                  {/* Letter 5: m */}
-                  <g className="letter-inner">
-                    <path d="M788.892 164.68V281.532H737.083V162C737.083 147.336 734.172 137.114 728.31 131.333C722.486 125.551 714.998 122.641 705.847 122.641C670.98 122.641 666.631 153.003 666.631 172.376V281.493H614.822V81.3682H666.631V94.5772C666.631 98.1378 670.867 99.9756 673.362 97.4487C678.316 92.5097 683.913 88.3747 690.229 85.0055C699.607 79.9899 710.271 77.5012 722.221 77.5012C735.949 77.5012 747.785 80.3727 757.845 86.1923C766.051 90.9016 772.669 97.2955 777.736 105.374C779.287 107.824 782.728 107.939 784.354 105.565C790.405 96.7595 797.892 90.1359 806.779 85.618C817.444 80.2196 828.978 77.5395 841.457 77.5395C854.655 77.5395 866.605 80.411 877.269 86.2306C887.934 92.0119 896.253 100.129 902.228 110.504C908.203 120.919 911.191 132.673 911.191 145.805V281.532H859.382V162C859.382 147.336 856.471 137.114 850.609 131.333C844.785 125.551 837.297 122.641 828.146 122.641C793.279 122.641 788.93 153.003 788.93 172.376L788.892 164.68Z" />
-                  </g>
-                  {/* Letter 6: e */}
-                  <g className="letter-inner">
-                    <path d="M1118.99 138.837C1113.92 121.378 1104.02 106.79 1089.27 95.0747C1074.52 83.3972 1054.21 77.5393 1028.35 77.5393C1009.55 77.5393 992.723 81.9806 977.899 90.8248C963.037 99.7074 951.427 112.036 943.032 127.848C934.636 143.661 930.477 161.464 930.477 181.258C930.477 201.053 934.712 218.933 943.221 234.86C951.729 250.787 963.642 263.192 979.033 272.075C994.387 280.957 1011.59 285.36 1030.65 285.36C1055.54 285.36 1075.92 280.038 1091.76 269.356C1107.61 258.674 1118.08 244.24 1123.19 225.977L1072.93 212.883C1070.13 222.378 1065.33 229.538 1058.45 234.286C1051.6 239.033 1042.83 241.407 1032.17 241.407C1021.5 241.407 1012.69 239.033 1004.94 234.286C997.185 229.538 991.286 222.532 987.239 213.266C984.592 207.255 982.89 200.363 981.983 192.821H1123.61C1125.65 174.305 1124.03 156.296 1118.99 138.837ZM983.685 155.798C985.954 144.966 991.248 135.972 999.53 128.817C1007.81 121.662 1017.83 118.084 1029.59 118.084C1041.36 118.084 1051.04 121.738 1058.64 129.047C1066.24 136.355 1071.42 145.272 1074.18 155.798H983.685Z" />
-                  </g>
-                  {/* Letter 7: l */}
-                  <g className="letter-inner">
-                    <path d="M1203.32 279.961V281.493H1151.52V-0.374756H1203.32V279.961Z" />
-                  </g>
-                  {/* Letter 8: l */}
-                  <g className="letter-inner">
-                    <path d="M1290 279.961V281.493H1238.19V-0.374756H1290V279.961Z" />
-                  </g>
-                </g>
-              </svg>
+            <div className="AnimatedLogo flex items-baseline tracking-tight select-none pb-2">
+              {'JIVADAYA'.split('').map((ch, idx) => (
+                <span
+                  key={idx}
+                  className="letter-inner inline-block font-serif font-bold text-6xl sm:text-7xl md:text-8xl lg:text-[105px] text-stone-900 leading-none select-none transition-transform hover:-translate-y-1 duration-200"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  {ch}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -382,6 +369,7 @@ export const ContactSection: React.FC = () => {
               className="SliceContact-text"
               onClick={handleTextClick}
               title="Click to change phrase"
+              style={{ maxWidth: '580px', width: '100%' }}
             >
               <ul
                 className="SliceContact-items"
@@ -409,7 +397,9 @@ export const ContactSection: React.FC = () => {
                           display: 'block',
                           textAlign: 'start',
                           overflow: 'hidden',
-                          clipPath: 'polygon(-10% -10%, 110% -10%, 110% 110%, -10% 110%)',
+                          whiteSpace: 'nowrap',
+                          lineHeight: 1.15,
+                          paddingBottom: '0.08em',
                         }}
                       >
                         {line.split(' ').map((word, wIdx, arr) => (
@@ -436,63 +426,63 @@ export const ContactSection: React.FC = () => {
 
             {/* Right: Contact Information Columns */}
             <div className="SliceContact-contact">
-              {/* Column 1: Producers & Direct Inquiries */}
+              {/* Column 1: Seva Coordinators & Direct Contacts */}
               <div className="SliceContact-contactCol">
-                {/* Executive Producer */}
+                {/* Literature & Seva Coordinator */}
                 <div className="SliceContact-contactItem">
-                  <span className="SliceContact-addressesItemTitle">Executive Producer</span>
-                  <div className="SliceContact-contactName">Thibault Marque</div>
+                  <span className="SliceContact-addressesItemTitle">Literature & Seva Coordinator</span>
+                  <div className="SliceContact-contactName">Govinda Das (Literature Desk)</div>
                   <button
                     type="button"
                     className={`ContactEmail ${copiedKey === 'phone' ? '--copied' : ''}`}
-                    onClick={() => handleCopy('+33 6 24 79 78 20', 'phone')}
+                    onClick={() => handleCopy(site.contact?.phone || '+91 84118 45000', 'phone')}
                     title="Click to copy phone number"
                   >
                     <span className="pl-square" />
-                    <span className="text --email">+33 6 24 79 78 20</span>
+                    <span className="text --email">{site.contact?.phone || '+91 84118 45000'}</span>
                     <span className="text --copy">Copied!</span>
                   </button>
                 </div>
 
-                {/* Work with us */}
+                {/* Orders & Dispatch Care */}
                 <div className="SliceContact-contactItem">
-                  <div className="SliceContact-addressesItemTitle">Work with us</div>
+                  <div className="SliceContact-addressesItemTitle">Orders & Dispatch Care</div>
                   <button
                     type="button"
-                    className={`ContactEmail ${copiedKey === 'work' ? '--copied' : ''}`}
-                    onClick={() => handleCopy('thibault@pellmell.fr', 'work')}
+                    className={`ContactEmail ${copiedKey === 'care' ? '--copied' : ''}`}
+                    onClick={() => handleCopy(site.contact?.supportEmail || 'care@jivadaya.org', 'care')}
                     title="Click to copy email"
                   >
                     <span className="pl-square" />
-                    <span className="text --email">thibault@pellmell.fr</span>
+                    <span className="text --email">{site.contact?.supportEmail || 'care@jivadaya.org'}</span>
                     <span className="text --copy">Copied!</span>
                   </button>
                 </div>
 
-                {/* Other Inquiries */}
+                {/* General & Temple Inquiries */}
                 <div className="SliceContact-contactItem">
-                  <div className="SliceContact-addressesItemTitle">Other Inquiries</div>
+                  <div className="SliceContact-addressesItemTitle">General & Temple Inquiries</div>
                   <button
                     type="button"
-                    className={`ContactEmail ${copiedKey === 'other' ? '--copied' : ''}`}
-                    onClick={() => handleCopy('hello@pellmell.fr', 'other')}
+                    className={`ContactEmail ${copiedKey === 'contact' ? '--copied' : ''}`}
+                    onClick={() => handleCopy(site.contact?.contactEmail || 'contact@jivadaya.org', 'contact')}
                     title="Click to copy email"
                   >
                     <span className="pl-square" />
-                    <span className="text --email">hello@pellmell.fr</span>
+                    <span className="text --email">{site.contact?.contactEmail || 'contact@jivadaya.org'}</span>
                     <span className="text --copy">Copied!</span>
                   </button>
                 </div>
               </div>
 
-              {/* Column 2: Socials & Studio Locations with Live Clock */}
+              {/* Column 2: Socials & Temple Locations with Live IST Clock */}
               <div className="SliceContact-contactCol">
                 {/* Socials */}
                 <div className="SliceContact-contactItem">
-                  <span className="SliceContact-addressesItemTitle">Instagram</span>
+                  <span className="SliceContact-addressesItemTitle">Follow & Connect</span>
                   <div className="SliceContact-socials">
                     <a
-                      href="https://instagram.com"
+                      href={site.social?.instagram || 'https://instagram.com/iskconpunenvcc'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="SliceContact-socialLink"
@@ -500,56 +490,56 @@ export const ContactSection: React.FC = () => {
                       Instagram
                     </a>
                     <a
-                      href="https://linkedin.com"
+                      href={site.social?.youtube || 'https://youtube.com/@iskconpunenvcc'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="SliceContact-socialLink"
                     >
-                      Linkedin
+                      YouTube
                     </a>
                   </div>
                 </div>
 
-                {/* Paris Location & Live Clock */}
+                {/* Pune NVCC Location & Live Clock */}
                 <div className="SliceContact-contactItem">
                   <div className="Timezone">
-                    <span className="Timezone-name">Paris</span>
-                    <span className="Timezone-time">{parisTime}</span>
+                    <span className="Timezone-name">Pune NVCC</span>
+                    <span className="Timezone-time">{puneTime}</span>
                   </div>
                   <a
-                    href="https://www.google.com/maps?q=14,+rue+Yvonne+le+Tac+75018+-+Paris"
+                    href="https://maps.google.com/?q=ISKCON+NVCC+Pune+Katraj-Kondhwa+Bypass+Road+Pune+Maharashtra+411048"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="SliceContact-addressesItemDetail"
-                    title="Open 14, rue Yvonne le Tac on Google Maps"
+                    title="Open ISKCON NVCC Pune on Google Maps"
                   >
                     <span className="pl-square" />
                     <span className="text">
-                      14, rue Yvonne le Tac
+                      Katraj-Kondhwa Bypass, Tilekar Nagar
                       <br />
-                      75018 - Paris
+                      Kondhwa, Pune 411048
                     </span>
                   </a>
                 </div>
 
-                {/* London Location & Live Clock */}
+                {/* Camp Temple Office Location & Live Clock */}
                 <div className="SliceContact-contactItem">
                   <div className="Timezone">
-                    <span className="Timezone-name">London</span>
-                    <span className="Timezone-time">{londonTime}</span>
+                    <span className="Timezone-name">Camp Temple</span>
+                    <span className="Timezone-time">{vrindavanTime}</span>
                   </div>
                   <a
-                    href="https://www.google.com/maps?q=50+Tavistock+Road+W11+1AW+-+London"
+                    href="https://maps.google.com/?q=Sri+Sri+Radha+Vrindavanchandra+Temple+Camp+Pune"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="SliceContact-addressesItemDetail"
-                    title="Open 50 Tavistock Road on Google Maps"
+                    title="Open ISKCON Camp Pune on Google Maps"
                   >
                     <span className="pl-square" />
                     <span className="text">
-                      50 Tavistock Road
+                      4 Tarapore Road, Camp
                       <br />
-                      W11 1AW - London
+                      Pune, Maharashtra 411001
                     </span>
                   </a>
                 </div>
@@ -594,13 +584,13 @@ export const ContactSection: React.FC = () => {
               {/* Title: Newsletter or Success message */}
               <div className="ContactNewsletter-titleWrap">
                 <h3 className="ContactNewsletter-title">
-                  {newsletterSuccess ? 'Thank you for subscribing!' : 'Newsletter'}
+                  {newsletterSuccess ? 'Thank you for subscribing!' : 'Sacred Wisdom Newsletter'}
                 </h3>
               </div>
 
-              {/* Subtitle: Let's get inspirate */}
+              {/* Subtitle: Receive weekly verses and updates */}
               <div className="ContactNewsletter-subtitleWrap">
-                <p className="ContactNewsletter-subtitle">Let’s get inspirate</p>
+                <p className="ContactNewsletter-subtitle">Receive weekly Vedic verses, lecture excerpts & seva updates</p>
               </div>
 
               {/* Form with Large Sliding Input & Diagonal Arrow Button */}
@@ -612,7 +602,7 @@ export const ContactSection: React.FC = () => {
                       type="email"
                       name="email"
                       className="ContactNewsletter-input"
-                      placeholder="Your Email"
+                      placeholder="Enter your email address"
                       value={newsletterEmail}
                       onChange={(e) => setNewsletterEmail(e.target.value)}
                       onFocus={() => setIsInputFocused(true)}
@@ -646,6 +636,7 @@ export const ContactSection: React.FC = () => {
           </div>
         </div>
       </section>
+      </div>
       </div>
     </div>
   );

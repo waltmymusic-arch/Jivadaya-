@@ -1,4 +1,4 @@
-import { NewsArticle } from '../types';
+﻿import { NewsArticle } from '../types';
 
 export const NEWS_DATA: NewsArticle[] = [
   {
@@ -15,7 +15,7 @@ export const NEWS_DATA: NewsArticle[] = [
       'Attending physicians noted that the patient\'s vital signs stabilized with remarkable consistency as anxiety subsided. The sacred verses functioned not merely as philosophical comfort, but as transcendental medicine for the distressed mind.',
       'Today, fully recovered, they dedicate their evenings and weekends to sharing copies of the Bhagavad-gita with hospital patients, healthcare workers, and seekers across oncology and trauma centers. Their mission proves that divine literature is the eternal balm for human vulnerability.'
     ],
-    image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=80',
+    image: '/jivadaya-official/blog-cover-icu-to-gita.webp',
     tags: ['Bhagavad Gita', 'Healing', 'Spiritual Awakening', 'Jivadaya', 'Compassion']
   },
   {
@@ -33,7 +33,7 @@ export const NEWS_DATA: NewsArticle[] = [
       '"Book distribution is not just a Sunday activity for us," explains Rajesh. "It is the spiritual lifeline that cleanses our home atmosphere and fills our hearts with genuine empathy for every person we meet."',
       'Through their dedicated example, dozens of neighboring families have joined local study circles, demonstrating how grihastha (householder) life can be an inspiring lighthouse of wisdom and service.'
     ],
-    image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80',
+    image: '/jivadaya-official/blog-cover-grihastha-couple.webp',
     tags: ['Grihastha', 'Seva', 'Book Distribution', 'Family Devotion', 'Community']
   },
   {

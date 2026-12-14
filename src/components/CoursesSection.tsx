@@ -1,145 +1,13 @@
 import React, { useState } from 'react';
+import { submitForm } from '../utils/submitForm';
+import { useContent } from '../utils/siteContent';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, GraduationCap, Clock, Award, Users, Sparkles, CheckCircle2, Play, ArrowRight, Bot, X, Calendar } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 import { NohoHeroSection } from './NohoHeroSection';
 import { NohoQuoteSection } from './NohoQuoteSection';
 
-interface Course {
-  id: string;
-  title: string;
-  subtitle: string;
-  level: string;
-  duration: string;
-  category: string;
-  enrolled: number;
-  rating: number;
-  image: string;
-  description: string;
-  syllabus: string[];
-  instructor: string;
-  featured?: boolean;
-}
-
-const COURSES_DATA: Course[] = [
-  {
-    id: 'gita-101',
-    title: 'Bhagavad Gita Unveiled',
-    subtitle: '8-Week Deep Dive into the Yoga of Action & Wisdom',
-    level: 'Beginner to Intermediate',
-    duration: '8 Weeks (16 Sessions)',
-    category: 'Gita Study',
-    enrolled: 2450,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=800',
-    description: 'A chapter-by-chapter exploration of Sri Krishna\'s dialogue with Arjuna on the battlefield of Kurukshetra. Learn practical applications for decision making, mental peace, and spiritual purpose.',
-    syllabus: [
-      'Chapter 1-3: Arjuna\'s Dilemma, Immortality of the Soul & Karma Yoga',
-      'Chapter 4-6: Divine Knowledge, Renunciation & Meditation Science',
-      'Chapter 7-12: Royal Knowledge, Cosmic Vision & Devotional Yoga',
-      'Chapter 13-18: The Three Modes of Nature & Ultimate Liberation'
-    ],
-    instructor: 'Swami Vedananda & Senior Scholars',
-    featured: true,
-  },
-  {
-    id: 'sanskrit-basics',
-    title: 'Essential Sanskrit for Scripture Reading',
-    subtitle: 'Master Devanagari Script & Word-by-Word Verse Breakdown',
-    level: 'Beginner',
-    duration: '4 Weeks (8 Sessions)',
-    category: 'Sanskrit',
-    enrolled: 1820,
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&q=80&w=800',
-    description: 'Learn to read, pronounce, and understand sacred Sanskrit shlokas in their authentic form. Gain clarity on root words, sandhi rules, and chanting meters.',
-    syllabus: [
-      'Devanagari Alphabet, Vowels & Consonants',
-      'Pronunciation & Phonetic Accuracy',
-      'Common Sanskrit Words in Shlokas',
-      'Step-by-step Verse Parsing Workshop'
-    ],
-    instructor: 'Dr. Rameshvar Shastri (Sanskrit Scholar)',
-    featured: true,
-  },
-  {
-    id: 'upanisad-mind',
-    title: 'Upanishadic Wisdom & The Modern Mind',
-    subtitle: 'Vedantic Science of Self-Realization & Stress Mastery',
-    level: 'Intermediate',
-    duration: '6 Weeks (12 Sessions)',
-    category: 'Vedanta',
-    enrolled: 1340,
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=800',
-    description: 'Explore selected mantras from Katha, Isha, and Taittiriya Upanishads. Discover ancient methodologies for overcoming anxiety, ego, and existential confusion.',
-    syllabus: [
-      'Isha Upanishad: Divine Immanence & Universal Harmony',
-      'Katha Upanishad: Nachiketa\'s 3 Boons & Conquest of Death',
-      'Mandukya Upanishad: The 4 States of Consciousness (Om Meditation)',
-      'Integrating Vedantic Insight into Daily Life'
-    ],
-    instructor: 'Acharya Shankarananda',
-  },
-  {
-    id: 'mantra-science',
-    title: 'The Science of Mantra & Chanting',
-    subtitle: 'Phonetic Precision, Breath Regulation & Japa Meditation',
-    level: 'All Levels',
-    duration: '3 Weeks (6 Sessions)',
-    category: 'Meditation',
-    enrolled: 3100,
-    rating: 5.0,
-    image: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&q=80&w=800',
-    description: 'Understand sound vibration as a tool for mind purification. Master proper bead chanting (Japa), rhythmic breathing, and focus techniques.',
-    syllabus: [
-      'Sacred Geometry of Sound Vibrations',
-      'The Gayatri & Maha Mantra Precision Chanting',
-      'Japa Mala Rules & Mind Wandering Solutions',
-      'Group Kirtan & Sound Healing Sessions'
-    ],
-    instructor: 'Mataji Priya Devi',
-  },
-  {
-    id: 'youth-ethics',
-    title: 'Youth Ethics & Conscious Living',
-    subtitle: 'Mindfulness, Karma & Values for Students & Young Professionals',
-    level: 'Beginner',
-    duration: '4 Weeks (8 Sessions)',
-    category: 'Youth',
-    enrolled: 980,
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=800',
-    description: 'An interactive course tailored for students and young professionals navigating digital fatigue, career choices, relationships, and moral dilemmas.',
-    syllabus: [
-      'Understanding Karma & Cause-and-Effect',
-      'Overcoming Digital Distraction & Building Focus',
-      'Compassion (Jiva Daya) in Everyday Action',
-      'Building Resilience Through Ancient Habits'
-    ],
-    instructor: 'Prof. Ananda Kumar & Guest Mentors',
-  },
-  {
-    id: 'diploma-vedic',
-    title: '6-Month Monastic Diploma in Vedantic Literature',
-    subtitle: 'Comprehensive Scholar Track with Official Jivadaya Certification',
-    level: 'Advanced Certificate',
-    duration: '6 Months (24 Weeks)',
-    category: 'Certificate',
-    enrolled: 620,
-    rating: 5.0,
-    image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=800',
-    description: 'Our flagship diploma program covering foundational texts, Sanskrit grammar, purport analysis, and public teaching skills.',
-    syllabus: [
-      'Module 1: Gita & Upanishad Canonical Foundations',
-      'Module 2: Srimad Bhagavatam Narrative Theology',
-      'Module 3: Comparative Philosophy & Logic (Nyaya)',
-      'Module 4: Pedagogy & Public Wisdom Discourse'
-    ],
-    instructor: 'Jivadaya Monastic Faculty Council',
-    featured: true,
-  },
-];
+import { COURSES_DATA, type Course } from '../data/courses';
 
 interface CoursesSectionProps {
   onOpenVedicAi?: () => void;
@@ -161,15 +29,51 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi, i
     }
   }, [initialCategory]);
 
+  // Freeze the page behind the course popup so only the popup scrolls
+  React.useEffect(() => {
+    if (!selectedCourse) return;
+    const lenis = (window as any).__lenis;
+    lenis?.stop();
+    const html = document.documentElement;
+    const body = document.body;
+    const sbw = window.innerWidth - html.clientWidth;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    if (sbw > 0) body.style.paddingRight = `${sbw}px`;
+    return () => {
+      lenis?.start();
+      html.style.overflow = '';
+      body.style.overflow = '';
+      body.style.paddingRight = '';
+    };
+  }, [selectedCourse]);
+
   const categories = ['All', 'Gita Study', 'Sanskrit', 'Vedanta', 'Meditation', 'Youth', 'Certificate'];
 
-  const filteredCourses = selectedCategory === 'All'
-    ? COURSES_DATA
-    : COURSES_DATA.filter(c => c.category === selectedCategory);
+  const remoteCourses = useContent<Course>('courses', COURSES_DATA);
+  const allCourses = React.useMemo(
+    () => remoteCourses.map(c => ({ ...c, subtitle: c.subtitle ?? '', level: c.level ?? '', duration: c.duration ?? '', enrolled: c.enrolled ?? 0, rating: c.rating ?? 0, image: c.image ?? '', description: c.description ?? '', syllabus: c.syllabus ?? [], instructor: c.instructor ?? '' })),
+    [remoteCourses]
+  );
 
-  const handleEnrollSubmit = (e: React.FormEvent) => {
+  const filteredCourses = selectedCategory === 'All'
+    ? allCourses
+    : allCourses.filter(c => c.category === selectedCategory);
+
+  const handleEnrollSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCourse) return;
+    const res = await submitForm('enrollment', {
+      name: studentName,
+      email: studentEmail,
+      subject: `Enrollment: ${selectedCourse.title}`,
+      course: selectedCourse.title,
+      courseId: selectedCourse.id,
+    });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     playSingingBowlSound();
     setEnrolledCourses(prev => [...prev, selectedCourse.id]);
     setEnrollSuccess(selectedCourse.title);
@@ -208,74 +112,91 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi, i
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredCourses.map((course, idx) => {
             const isEnrolled = enrolledCourses.includes(course.id);
+            const open = () => {
+              playPageTurnSound();
+              setSelectedCourse(course);
+              setEnrollSuccess(null);
+            };
             return (
-              <motion.div
+              <motion.article
                 key={course.id}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                className="bg-white rounded-3xl border border-stone-200/90 overflow-hidden shadow-lg hover:shadow-2xl hover:border-[#E17726] transition-all duration-300 flex flex-col justify-between group"
+                transition={{ duration: 0.5, delay: (idx % 3) * 0.08 }}
+                className="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white border border-[#ecdcc4] shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300"
+                style={{ textTransform: 'none' }}
               >
-                <div>
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={course.image}
-                      alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-transparent to-transparent" />
-                    <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-orange-600 text-white text-[10px] font-bold tracking-wider uppercase shadow">
-                      {course.category}
+                <div className="relative h-56 overflow-hidden cursor-pointer" onClick={open}>
+                  <img
+                    src={course.image}
+                    alt={course.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
+                  <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 text-[11px] font-bold tracking-wider uppercase text-[#C2570C] shadow">
+                    {course.category}
+                  </span>
+                  {course.featured && (
+                    <span className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#C2570C] to-[#E17726] text-white text-[11px] font-bold tracking-wider uppercase shadow flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" /> Featured
                     </span>
-                    <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-stone-900/90 text-amber-200 text-[11px] font-semibold flex items-center space-x-1 border border-amber-300/30">
-                      <Clock className="w-3 h-3 text-orange-400" />
-                      <span>{course.duration}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-6 space-y-4">
-                    <div>
-                      <div className="flex items-center justify-between text-xs text-stone-500 font-medium mb-1">
-                        <span>{course.level}</span>
-                        <span className="text-orange-700 font-bold">★ {course.rating} ({course.enrolled} students)</span>
-                      </div>
-                      <h3 className="font-serif text-2xl font-bold text-stone-900 group-hover:text-orange-600 transition-colors">
-                        {course.title}
-                      </h3>
-                      <p className="text-xs text-orange-700 font-semibold mt-1">
-                        {course.subtitle}
-                      </p>
-                    </div>
-
-                    <p className="text-xs text-stone-600 leading-relaxed font-normal line-clamp-3">
-                      {course.description}
-                    </p>
-
-                    <div className="pt-2 text-[11px] text-stone-500 font-medium flex items-center space-x-2">
-                      <Award className="w-4 h-4 text-orange-600 flex-shrink-0" />
-                      <span>Instructor: {course.instructor}</span>
-                    </div>
+                  )}
+                  <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2 text-white text-xs font-medium">
+                    {course.duration && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 backdrop-blur-sm border border-white/20">
+                        <Clock className="w-3.5 h-3.5" /> {course.duration}
+                      </span>
+                    )}
+                    {course.level && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 backdrop-blur-sm border border-white/20">
+                        <GraduationCap className="w-3.5 h-3.5" /> {course.level}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <div className="p-6 pt-0 border-t border-stone-100 mt-4 space-y-2">
-                  <button
-                    onClick={() => {
-                      playPageTurnSound();
-                      setSelectedCourse(course);
-                      setEnrollSuccess(null);
-                    }}
-                    className={`w-full py-3 rounded-full font-bold text-xs tracking-wider uppercase transition-all shadow ${
-                      isEnrolled
-                        ? 'bg-emerald-700 text-white'
-                        : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white'
-                    }`}
-                  >
-                    {isEnrolled ? '✓ Enrolled (Access Dashboard)' : 'VIEW SYLLABUS & ENROLL FREE'}
-                  </button>
+                <div className="flex flex-col flex-1 p-6">
+                  <h3 className="font-serif text-2xl font-bold leading-snug text-[#1f1409] group-hover:text-[#C2570C] transition-colors">
+                    {course.title}
+                  </h3>
+                  {course.subtitle && <p className="mt-1.5 text-sm font-semibold text-[#C2570C]">{course.subtitle}</p>}
+                  <p className="mt-3 text-[15px] leading-relaxed text-stone-600 line-clamp-3">{course.description}</p>
+
+                  <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[#FAF5EB] border border-[#ecdcc4] px-4 py-3">
+                    <span className="w-9 h-9 rounded-full bg-gradient-to-br from-[#C2570C] to-[#E17726] text-white flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-bold tracking-widest uppercase text-stone-500">Instructor</div>
+                      <div className="text-sm font-semibold text-[#2C1A12] truncate">{course.instructor || 'ISKCON Pune faculty'}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-auto pt-6">
+                    <button
+                      type="button"
+                      onClick={open}
+                      className={`w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full font-semibold text-[15px] transition-all cursor-pointer ${
+                        isEnrolled
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-gradient-to-r from-[#C2570C] to-[#E17726] text-white shadow-lg shadow-[#E17726]/30 hover:shadow-xl hover:scale-[1.02]'
+                      }`}
+                    >
+                      {isEnrolled ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" /> You’re enrolled
+                        </>
+                      ) : (
+                        <>
+                          View syllabus & enroll free <ArrowRight className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </motion.div>
+              </motion.article>
             );
           })}
         </div>
@@ -284,105 +205,128 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onOpenVedicAi, i
       {/* Course Detail & Enrollment Modal */}
       <AnimatePresence>
         {selectedCourse && (
-          <div className="fixed inset-0 z-[2000] bg-stone-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 z-[2000] bg-stone-950/75 backdrop-blur-md flex items-center justify-center p-4"
+            style={{ textTransform: 'none' }}
+            onClick={(e) => e.target === e.currentTarget && setSelectedCourse(null)}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
+              data-lenis-prevent
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-2xl bg-white border border-amber-200 rounded-3xl p-8 text-stone-900 shadow-2xl max-h-[90vh] overflow-y-auto"
+              className="relative w-full max-w-3xl bg-gradient-to-br from-[#fffaf1] to-[#fdf1de] rounded-[2rem] text-stone-900 shadow-2xl max-h-[92vh] overflow-y-auto no-scrollbar"
             >
               <button
+                type="button"
                 onClick={() => setSelectedCourse(null)}
-                className="absolute top-4 right-4 p-1.5 rounded-full text-stone-400 hover:text-stone-900 hover:bg-stone-100"
+                aria-label="Close"
+                className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/95 border border-stone-200 shadow flex items-center justify-center text-stone-700 hover:bg-stone-100 cursor-pointer"
               >
-                <X className="w-6 h-6" />
+                <X className="w-5 h-5" />
               </button>
 
               {!enrollSuccess ? (
-                <div className="space-y-6">
-                  <div>
-                    <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold uppercase tracking-wider">
-                      {selectedCourse.category} • {selectedCourse.level}
-                    </span>
-                    <h2 className="font-serif text-3xl font-bold text-stone-900 mt-3">
-                      {selectedCourse.title}
-                    </h2>
-                    <p className="text-xs text-orange-700 font-semibold mt-1">
-                      {selectedCourse.subtitle}
-                    </p>
+                <div>
+                  <div className="relative h-48 sm:h-56 overflow-hidden rounded-t-[2rem]">
+                    <img src={selectedCourse.image} alt={selectedCourse.title} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                    <div className="absolute bottom-5 left-6 right-16 text-white">
+                      <span className="inline-block px-3 py-1 rounded-full bg-white/90 text-[11px] font-bold tracking-wider uppercase text-[#C2570C]">
+                        {selectedCourse.category}
+                      </span>
+                      <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-bold leading-tight">{selectedCourse.title}</h2>
+                      {selectedCourse.subtitle && <p className="mt-1 text-sm sm:text-base text-amber-100">{selectedCourse.subtitle}</p>}
+                    </div>
                   </div>
 
-                  <p className="text-xs text-stone-600 leading-relaxed font-normal">
-                    {selectedCourse.description}
-                  </p>
-
-                  <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200 space-y-3">
-                    <h4 className="font-serif text-sm font-bold text-stone-900 flex items-center space-x-2">
-                      <BookOpen className="w-4 h-4 text-orange-600" />
-                      <span>Course Syllabus Breakdown</span>
-                    </h4>
-                    <ul className="space-y-2">
-                      {selectedCourse.syllabus.map((item, i) => (
-                        <li key={i} className="flex items-start space-x-2 text-xs text-stone-700">
-                          <CheckCircle2 className="w-4 h-4 text-orange-600 flex-shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </li>
+                  <div className="p-6 sm:p-8 space-y-6">
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { icon: Clock, k: 'Duration', v: selectedCourse.duration || '—' },
+                        { icon: GraduationCap, k: 'Level', v: selectedCourse.level || '—' },
+                        { icon: Award, k: 'Instructor', v: selectedCourse.instructor || 'ISKCON Pune' },
+                      ].map(({ icon: Icon, k, v }) => (
+                        <div key={k} className="rounded-2xl bg-white border border-[#ecdcc4] p-3.5 text-center">
+                          <Icon className="w-5 h-5 mx-auto text-[#C2570C]" />
+                          <div className="mt-1.5 text-[10px] font-bold tracking-widest uppercase text-stone-500">{k}</div>
+                          <div className="text-sm font-semibold text-[#2C1A12] leading-tight mt-0.5">{v}</div>
+                        </div>
                       ))}
-                    </ul>
-                  </div>
-
-                  {/* Enrollment Form */}
-                  <form onSubmit={handleEnrollSubmit} className="space-y-4 pt-2 border-t border-stone-200">
-                    <h4 className="font-serif text-sm font-bold text-stone-900">
-                      Free Course Registration (No Fee Required)
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-medium text-stone-700 mb-1">Student Full Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={studentName}
-                          onChange={(e) => setStudentName(e.target.value)}
-                          placeholder="e.g. Anand Kumar"
-                          className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-stone-700 mb-1">Email Address</label>
-                        <input
-                          type="email"
-                          required
-                          value={studentEmail}
-                          onChange={(e) => setStudentEmail(e.target.value)}
-                          placeholder="e.g. anand@wisdom.org"
-                          className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      </div>
                     </div>
 
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-600 to-amber-700 text-white font-bold text-xs tracking-wider uppercase hover:shadow-xl transition-all"
-                    >
-                      CONFIRM ENROLLMENT & JOIN STUDENT DASHBOARD
-                    </button>
-                  </form>
+                    <p className="text-[15px] leading-relaxed text-stone-600">{selectedCourse.description}</p>
+
+                    {selectedCourse.syllabus.length > 0 && (
+                      <div className="rounded-2xl bg-white border border-[#ecdcc4] p-5">
+                        <h4 className="font-serif text-lg font-bold text-[#1f1409] flex items-center gap-2">
+                          <BookOpen className="w-5 h-5 text-[#C2570C]" /> What you’ll learn
+                        </h4>
+                        <ol className="mt-4 space-y-3">
+                          {selectedCourse.syllabus.map((item, i) => (
+                            <li key={i} className="flex items-start gap-3 text-[15px] text-stone-700">
+                              <span className="w-7 h-7 rounded-full bg-[#E17726]/12 text-[#C2570C] text-xs font-bold flex items-center justify-center shrink-0 bg-orange-100">
+                                {i + 1}
+                              </span>
+                              <span className="pt-0.5">{item}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleEnrollSubmit} className="rounded-2xl bg-white border border-[#ecdcc4] p-5 sm:p-6 space-y-4">
+                      <div>
+                        <h4 className="font-serif text-xl font-bold text-[#1f1409]">Enroll for free</h4>
+                        <p className="text-sm text-stone-500 mt-0.5">No fee required. Share your details and we’ll be in touch.</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-2">Full name</label>
+                          <input
+                            type="text"
+                            required
+                            value={studentName}
+                            onChange={(e) => setStudentName(e.target.value)}
+                            placeholder="e.g. Radhika Sharma"
+                            className="w-full px-4 py-3 rounded-xl bg-[#FAF5EB]/60 border border-stone-200 text-[15px] focus:outline-none focus:border-[#E17726] focus:ring-2 focus:ring-[#E17726]/20"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-2">Email</label>
+                          <input
+                            type="email"
+                            required
+                            value={studentEmail}
+                            onChange={(e) => setStudentEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="w-full px-4 py-3 rounded-xl bg-[#FAF5EB]/60 border border-stone-200 text-[15px] focus:outline-none focus:border-[#E17726] focus:ring-2 focus:ring-[#E17726]/20"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#C2570C] to-[#E17726] text-white font-semibold text-[15px] shadow-lg shadow-[#E17726]/30 hover:shadow-xl transition-all cursor-pointer"
+                      >
+                        Confirm enrollment
+                      </button>
+                    </form>
+                  </div>
                 </div>
               ) : (
-                <div className="text-center py-8 space-y-4">
+                <div className="text-center py-14 px-6 space-y-4">
                   <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
                     <CheckCircle2 className="w-10 h-10" />
                   </div>
-                  <h3 className="font-serif text-2xl font-bold text-stone-900">
-                    Enrollment Confirmed!
-                  </h3>
-                  <p className="text-xs text-stone-600 max-w-md mx-auto leading-relaxed">
-                    Welcome, <span className="font-bold text-stone-900">{studentName}</span>! You are now registered for <span className="font-bold text-orange-700">{enrollSuccess}</span>. Access links and lecture materials have been dispatched to {studentEmail}.
+                  <h3 className="font-serif text-3xl font-bold text-[#1f1409]">Enrollment received</h3>
+                  <p className="text-[15px] text-stone-600 max-w-md mx-auto leading-relaxed">
+                    Hare Krishna, <span className="font-bold text-stone-900">{studentName}</span>! You’re registered for{' '}
+                    <span className="font-bold text-[#C2570C]">{enrollSuccess}</span>. We’ll contact you at {studentEmail} with the details.
                   </p>
                   <button
+                    type="button"
                     onClick={() => setSelectedCourse(null)}
-                    className="px-8 py-3 rounded-full bg-stone-950 text-white font-bold text-xs uppercase"
+                    className="px-8 py-3 rounded-full bg-gradient-to-r from-[#C2570C] to-[#E17726] text-white font-semibold cursor-pointer"
                   >
                     Done
                   </button>

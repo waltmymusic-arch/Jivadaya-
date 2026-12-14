@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useInView } from 'motion/react';
-import { TESTIMONIALS_DATA } from '../data/testimonials';
+import { TESTIMONIALS_DATA as BUILT_IN_TESTIMONIALS } from '../data/testimonials';
+import { useContent } from '../utils/siteContent';
 import { Quote, Sparkles, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { playPageTurnSound } from '../utils/sound';
 
 export const TestimonialsSection: React.FC = () => {
+  const TESTIMONIALS_DATA = useContent<(typeof BUILT_IN_TESTIMONIALS)[number]>('testimonials', BUILT_IN_TESTIMONIALS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -91,7 +93,7 @@ export const TestimonialsSection: React.FC = () => {
                   )}
                 </h4>
                 <p className="text-xs text-amber-800 font-medium">
-                  {current.role} • {current.location}
+                  {[current.role, current.location].filter(Boolean).join(' • ')}
                 </p>
               </div>
             </motion.div>

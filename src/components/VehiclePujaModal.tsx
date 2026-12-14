@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { submitForm } from '../utils/submitForm';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -70,11 +71,26 @@ export const VehiclePujaModal: React.FC<VehiclePujaModalProps> = ({ isOpen, onCl
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const res = await submitForm('booking', {
+      name,
+      email,
+      phone,
+      subject: 'Booking: Vehicle Pūjā',
+      service: 'Vehicle Pūjā',
+      preferredDate,
+      preferredTime,
+      vehicleType,
+      vehicleModel,
+      message: notes,
+    });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     playSingingBowlSound();
-    const id = 'JIV-VP-' + Math.floor(100000 + Math.random() * 900000);
-    setBookingId(id);
+    setBookingId(res.reference || 'JD-NEW');
     setSubmitted(true);
   };
 
@@ -97,7 +113,7 @@ export const VehiclePujaModal: React.FC<VehiclePujaModalProps> = ({ isOpen, onCl
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         style={{ textTransform: 'none' }}
-        className="fixed inset-0 z-[99999] bg-[#FAF5EB] overflow-y-auto text-[#2C1A12] selection:bg-[#E17726]/20 font-sans [text-transform:none]"
+        className="fixed inset-0 z-[99999] bg-[#FAF5EB] overflow-y-auto no-scrollbar text-[#2C1A12] selection:bg-[#E17726]/20 font-sans [text-transform:none]"
       >
         {/* Top Floating Sticky Header */}
         <header className="sticky top-0 z-50 bg-[#FAF5EB]/95 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between">

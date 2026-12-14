@@ -1,0 +1,180 @@
+/* OUR PLAYBOOK — ported from the Love and Money reference.
+   Geometry, type scale and spacing are the reference's; colour is Jivadaya's (navy #1d2440, cream ink).
+   Everything is scoped under .pb-root so nothing leaks into the rest of the homepage. */
+
+@font-face {
+  font-family: 'PB Diatype';
+  src: url('/playbook/fonts/ABCDiatype-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.pb-root {
+  --pb-bg: #ffffff;
+  --pb-ink: #1d2440; /* Jivadaya navy as the text colour on white */
+  --pb-pr: 6%; /* reference --site-pr */
+  position: relative;
+  background: var(--pb-bg);
+  color: var(--pb-ink);
+  font-family: 'PB Diatype', Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip; /* clip (not hidden) so position: sticky keeps working */
+}
+@media (min-width: 768px) and (max-width: 1023px) { .pb-root { --pb-pr: 4.8%; } }
+@media (min-width: 1024px) and (max-width: 1536px) { .pb-root { --pb-pr: 4%; } }
+@media (min-width: 1536px) { .pb-root { --pb-pr: 60px; } }
+
+.pb-placeholder { min-height: 100svh; background: #ffffff; }
+
+.pb-root *, .pb-root *::before, .pb-root *::after { box-sizing: border-box; }
+.pb-root h2, .pb-root h3, .pb-root p, .pb-root figure { margin: 0; font-weight: 400; }
+/* the homepage has global element rules for headings / paragraphs / spans; keep the reference face inside the section */
+.pb-root h2, .pb-root h3, .pb-root p, .pb-root span, .pb-root div { font-family: inherit; }
+
+/* type scale (reference .t-h2 / .t-h5 / .t-b1 / .t-caption) */
+.pb-h2 { font-size: 36px; line-height: 90%; letter-spacing: -0.03em; }
+.pb-h5 { font-size: 20px; line-height: 90%; }
+.pb-b1 { font-size: 18px; line-height: 100%; }
+.pb-caption { font-size: 13px; line-height: 120%; }
+@media (min-width: 768px) {
+  .pb-h2 { font-size: 96px; }
+  .pb-h5 { font-size: 24px; }
+  .pb-b1 { line-height: 20px; }
+}
+@media (min-width: 1024px) { .pb-h5 { font-size: 28px; } }
+
+/* words revealed by SplitText masks */
+.pb-root .pb-h2, .pb-root .pb-b1 { overflow-wrap: normal; }
+
+/* media */
+.pb-fig { width: 100%; height: 100%; }
+.pb-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.pb-vid { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.pb-vid video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pb-vid--bump video { transform: scale(1.1); }
+
+/* ---------------------------------------------------------------- stepper */
+.pb-stepper { position: relative; display: none; } /* ring/letter stepper removed */
+.pb-stepper svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pb-step { outline: none; }
+.pb-step--btn { cursor: pointer; }
+.pb-step .pb-ring {
+  fill: transparent;
+  stroke: var(--pb-ink);
+  stroke-linejoin: round;
+  transition: fill 0.2s, stroke 0.2s;
+}
+.pb-step .pb-num { fill: var(--pb-ink); transition: fill 0.2s; }
+.pb-step.is-active .pb-ring,
+.pb-step--btn:hover .pb-ring { fill: var(--pb-ink); }
+.pb-step.is-active .pb-num,
+.pb-step--btn:hover .pb-num { fill: var(--pb-bg); }
+.pb-step--btn:focus-visible .pb-ring { stroke-width: 2; }
+
+/* ---------------------------------------------------------------- desktop */
+.pb-constrain { max-width: 1600px; margin-inline: auto; }
+.pb-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  padding-block: 24px;
+}
+.pb-stage {
+  /* pinned just below Jivadaya's fixed header (reference has a transparent overlay header instead) */
+  position: sticky;
+  top: var(--pb-nav, 66px);
+  z-index: 10;
+  grid-column: 1 / -1;
+  grid-row-start: 1;
+  height: calc(100vh - var(--pb-nav, 66px));
+  height: calc(100dvh - var(--pb-nav, 66px));
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  pointer-events: none;
+}
+.pb-heroes {
+  position: relative;
+  grid-column: span 4;
+  height: 100%;
+  overflow: hidden;
+  /* bleed to the viewport's left edge when the page is wider than the 1600px column */
+  margin-left: calc(-1 * ((100vw - min(100vw, 1600px)) / 2));
+  width: calc(100% + (100vw - min(100vw, 1600px)) / 2);
+}
+.pb-layer { position: absolute; inset: 0; overflow: hidden; will-change: clip-path; }
+.pb-layer-inner { position: absolute; inset: 0; will-change: transform; }
+.pb-layer-inner .pb-img,
+.pb-layer-inner .pb-vid { position: absolute; inset: 0; }
+
+.pb-head {
+  grid-column: 6 / span 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  align-self: start;
+  height: 100%;
+  padding: 24px 16px 24px 0;
+}
+.pb-head .pb-stepper { pointer-events: auto; height: 100%; max-height: 160px; }
+
+.pb-film { grid-column: 11 / span 1; height: 100%; overflow: hidden; }
+.pb-film-track { display: flex; flex-direction: column; gap: 16px; will-change: transform; }
+
+.pb-row {
+  grid-column: 6 / span 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: 100dvh;
+}
+.pb-row-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  padding-block: 128px;
+}
+.pb-row .pb-b1 { max-width: 550px; }
+.pb-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  opacity: 0;
+  transform: translateY(24px);
+  will-change: transform;
+}
+.pb-point.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.5s, transform 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
+}
+.pb-point svg { flex: none; }
+.pb-point .pb-caption { max-width: 220px; }
+
+/* ---------------------------------------------------------------- mobile / tablet (< 1200px) */
+.pb-m { position: relative; padding-block: 24px; }
+.pb-m-px { padding-left: 16px; padding-right: calc(var(--pb-pr) + 4px); }
+.pb-m-title { margin-bottom: 24px; }
+.pb-m-step { display: flex; flex-direction: column; min-height: 100svh; }
+.pb-m-step:not(:last-child) { padding-bottom: 64px; }
+.pb-m-hero { position: relative; flex: none; width: 100%; height: 46vh; min-height: 320px; overflow: hidden; }
+.pb-m-hero .pb-img,
+.pb-m-hero .pb-vid { position: absolute; inset: 0; }
+.pb-m-body { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 32px; padding-block: 32px; }
+.pb-m-copy { display: flex; flex-direction: column; align-items: flex-start; }
+.pb-m-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: 100%; margin-bottom: 24px; }
+.pb-m-top .pb-stepper { flex: none; width: 72px; margin-top: 8px; }
+.pb-m-top .pb-stepper svg { height: auto; }
+@media (min-width: 640px) { .pb-m-top .pb-stepper { width: 128px; } }
+.pb-m-car { overflow: hidden; }
+.pb-m-track { display: flex; width: max-content; gap: 8px; padding-left: 24px; will-change: transform; }
+.pb-m-track .pb-fig { flex: none; width: 22vw; height: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-point { opacity: 1; transform: none; }
+}

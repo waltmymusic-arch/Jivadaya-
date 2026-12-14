@@ -1,5 +1,6 @@
 import { Book } from '../types';
 import { BOOKS_DATA } from '../data/books';
+import { getRemote, useContent } from './siteContent';
 
 const BOOKS_STORAGE_KEY = 'jivadaya_books_catalog_v1';
 export const BOOKS_CHANGED_EVENT = 'jivadaya_books_changed';
@@ -12,6 +13,9 @@ export function getStoredBooks(): Book[] {
   if (typeof window === 'undefined') {
     return BOOKS_DATA;
   }
+
+  const remote = getRemote<Book>('books');
+  if (remote) return remote;
 
   try {
     const raw = localStorage.getItem(BOOKS_STORAGE_KEY);
@@ -87,4 +91,9 @@ export function resetBooksToDefault(): Book[] {
     window.dispatchEvent(new CustomEvent(BOOKS_CHANGED_EVENT, { detail: BOOKS_DATA }));
   }
   return BOOKS_DATA;
+}
+
+/** Live catalogue (admin-managed when available, built-in otherwise); re-renders when it loads. */
+export function useBooks(): Book[] {
+  return useContent<Book>('books', BOOKS_DATA);
 }

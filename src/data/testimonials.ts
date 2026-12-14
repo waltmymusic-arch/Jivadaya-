@@ -1,36 +1,37 @@
 import { Testimonial } from '../types';
 
+// Testimonials taken from https://jivadaya.org/ (home page, "Testimonials" section).
 export const TESTIMONIALS_DATA: Testimonial[] = [
   {
     id: '1',
-    quote: 'Holding a Jivadaya edition of the Bhagavad Gita feels like touching a sacred piece of living history. The clarity of translation and the gold-embossed craftsmanship bring a profound stillness before you even open the first page.',
-    author: 'Dr. Evelyn Montgomery',
-    role: 'Professor of Comparative Philosophy',
-    location: 'Oxford University, UK',
+    quote: 'This bookstore is a haven for all spiritual book lovers! The atmosphere is inviting, and the staff is incredibly knowledgeable & friendly!',
+    author: 'Anurag Agarwal',
+    role: 'KPIT Technologies',
+    location: '',
     verifiedReader: true
   },
   {
     id: '2',
-    quote: 'During a time of deep personal grief and burnout, a volunteer handed me a copy of "The Science of Self-Realization" at a railway station. Reading it transformed my relationship with time, stress, and my purpose on Earth.',
-    author: 'Marcus Vance',
-    role: 'Architect & Meditation Practitioner',
-    location: 'Toronto, Canada',
+    quote: 'I found my first Bhagavad Gita at the Jivadaya store. The books are beautifully printed, the prices are fair, and the team helped me pick the right edition for a beginner.',
+    author: 'Priya Sharma',
+    role: 'Software Engineer, Pune',
+    location: '',
     verifiedReader: true
   },
   {
     id: '3',
-    quote: 'JIVADAYA does not merely publish books; they preserve the luminous soul of Vedic civilization. Their mobile libraries reach villages where no bookstore exists, planting seeds of peace in young minds.',
-    author: 'Swami Bodhananda Puri',
-    role: 'Head Acharya',
-    location: 'Rishikesh Wisdom Ashram',
+    quote: "I ordered a full Srimad Bhagavatam set online. It arrived on time, neatly packed and exactly as shown. Ordering was easy and support answered every question.",
+    author: 'Rajesh Kumar',
+    role: 'Business Analyst, Mumbai',
+    location: '',
     verifiedReader: true
   },
   {
     id: '4',
-    quote: 'The principle of Jiva Daya (Compassion to all life) taught in these books inspired my whole family to embrace plant-based living and start a local community kitchen. It changed how we see every living soul.',
-    author: 'Priya & Rahul Sharma',
-    role: 'Community Organizers',
-    location: 'Melbourne, Australia',
+    quote: 'The Jivadaya store has books in Gujarati, Hindi and English, so my whole family could read together. The collection is genuine and the service is warm.',
+    author: 'Meera Patel',
+    role: 'Doctor, Ahmedabad',
+    location: '',
     verifiedReader: true
   }
 ];

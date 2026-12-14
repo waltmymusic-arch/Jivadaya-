@@ -1,0 +1,167 @@
+{
+ "hero": {
+  "/hero/favicon.svg": [
+   "index.html:13"
+  ],
+  "/favicon-32.png": [
+   "index.html:14",
+   "culture.html:15",
+   "generosite.html:15",
+   "sport.html:15",
+   "couleurs.html:15",
+   "iconographie.html:15",
+   "icone.html:15",
+   "typographie.html:15"
+  ],
+  "/apple-touch-icon.png": [
+   "index.html:15",
+   "culture.html:16",
+   "generosite.html:16",
+   "sport.html:16",
+   "couleurs.html:16",
+   "iconographie.html:16",
+   "icone.html:16",
+   "typographie.html:16"
+  ],
+  "/intro/assets/s3.svg": [
+   "index.Csft9cD2.css:219",
+   "index.Csft9cD2.css:219"
+  ],
+  "/intro/assets/photo-benevoles.webp": [
+   "index.Csft9cD2.css:243",
+   "index.Csft9cD2.css:590",
+   "index.Csft9cD2.css:243",
+   "index.Csft9cD2.css:590"
+  ],
+  "/intro/assets/bell.svg": [
+   "main.DvmdR-aL.js:363",
+   "main.DvmdR-aL.js:363",
+   "main.DvmdR-aL.js:363"
+  ],
+  "/intro/assets/sm/icon-app-logo.svg": [
+   "main.DvmdR-aL.js:730",
+   "main.DvmdR-aL.js:728",
+   "main.DvmdR-aL.js:730"
+  ]
+ },
+ "emmaus": {
+  "/emmaus/images/logo.svg": [
+   "index.html:26",
+   "index.html:82",
+   "index.html:94",
+   "index.html:474",
+   "538-41956caf27f40d04.js:22",
+   "index-1bbccdfea496781e.js:582",
+   "index-1bbccdfea496781e.js:696"
+  ],
+  "/emmaus/images/favicons/favicon-32x32.png": [
+   "index.html:29"
+  ],
+  "/emmaus/images/favicons/apple-icon-180x180.png": [
+   "index.html:30"
+  ],
+  "/emmaus/images/paper-grain.png": [
+   "cb5fb5e3d6fc1f64.css:975"
+  ],
+  "/emmaus/images/paper-mottle.jpg": [
+   "cb5fb5e3d6fc1f64.css:975"
+  ],
+  "/emmaus/images/noise.png": [
+   "cb5fb5e3d6fc1f64.css:2374"
+  ]
+ },
+ "trevorBooksTear": {},
+ "grayReel": {
+  "/favicon-32.png": [
+   "index.html:34"
+  ],
+  "/apple-touch-icon.png": [
+   "index.html:35"
+  ],
+  "/motion/jivadaya-literature-d.webp": [
+   "index.html:39",
+   "index.html:185"
+  ],
+  "/cursor/pen.png": [
+   "index.html:40",
+   "reel-bundle.js:3658",
+   "reel-bundle.js:3663"
+  ],
+  "/cursor/dropper.png": [
+   "index.html:41",
+   "reel-bundle.js:3668"
+  ],
+  "/cursor/drag.png": [
+   "index.html:42",
+   "reel-bundle.js:3673"
+  ],
+  "/motion/jivadaya-sankirtan-m.webp": [
+   "index.html:193"
+  ],
+  "/motion/jivadaya-prasadam-d.webp": [
+   "index.html:219"
+  ],
+  "/motion/jivadaya-children-d.webp": [
+   "index.html:226"
+  ],
+  "/motion/jivadaya-school-m.webp": [
+   "index.html:234"
+  ],
+  "/p/jivadaya-prabhupada-640.avif": [
+   "index.html:261"
+  ],
+  "/p/jivadaya-prabhupada-960.avif": [
+   "index.html:261"
+  ],
+  "/p/jivadaya-prabhupada-1280.avif": [
+   "index.html:261"
+  ],
+  "/p/jivadaya-prabhupada-1920.avif": [
+   "index.html:261"
+  ],
+  "/p/jivadaya-prabhupada-640.webp": [
+   "index.html:262"
+  ],
+  "/p/jivadaya-prabhupada-960.webp": [
+   "index.html:262",
+   "index.html:263"
+  ],
+  "/p/jivadaya-prabhupada-1280.webp": [
+   "index.html:262"
+  ],
+  "/p/jivadaya-prabhupada-1920.webp": [
+   "index.html:262"
+  ],
+  "/motion/jivadaya-heritage-doors.webp": [
+   "index.html:270"
+  ],
+  "/p/jivadaya-nvcc-640.avif": [
+   "index.html:277"
+  ],
+  "/p/jivadaya-nvcc-960.avif": [
+   "index.html:277"
+  ],
+  "/p/jivadaya-nvcc-1200.avif": [
+   "index.html:277"
+  ],
+  "/p/jivadaya-nvcc-640.webp": [
+   "index.html:278"
+  ],
+  "/p/jivadaya-nvcc-960.webp": [
+   "index.html:278",
+   "index.html:279"
+  ],
+  "/p/jivadaya-nvcc-1200.webp": [
+   "index.html:278"
+  ],
+  "/motion/jivadaya-assembly-sizzle.webp": [
+   "index.html:290"
+  ],
+  "/motion/jivadaya-bhagavatam-d.webp": [
+   "index.html:315"
+  ],
+  "/motion/jivadaya-bookstall-m.webp": [
+   "index.html:322"
+  ]
+ }
+}

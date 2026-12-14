@@ -1,0 +1,76 @@
+/* Jivadaya skin for the embedded Emmaus "Le parcours d'un don" -> "Tout commence par un geste" range.
+   Only the tokens that carry the page colours are re-pointed; layout, type and motion are untouched. */
+
+:root {
+  --fond: #1d2440;   /* exactly the 3D Books section background */
+  --fond-2: rgba(241, 236, 225, 0.05); /* only used by the round film disc */
+  --gris: #f1ece1;   /* ink: the original cream becomes the text colour on navy */
+  --gris-doux: rgba(241, 236, 225, 0.72);
+  --ligne: rgba(241, 236, 225, 0.22);
+}
+
+html,
+body {
+  background: #1d2440 !important;
+}
+
+/* Out of scope: everything outside the requested range */
+.loader,
+.skip-link,
+.header,
+#menu,
+#accueil,
+#x-carte,#carte,
+#boutiques,
+footer.footer,
+.cursor,
+.paper {
+  display: none !important;
+}
+
+/* Elements that sit on yellow keep the original dark ink */
+.activites__node.is-active,
+.activites__track-thumb {
+  color: #1b1b1b;
+}
+
+/* The Photo/Film pill is a pale chip in the original: keep dark ink on it */
+.activites__rec {
+  color: #1b1b1b;
+}
+.activites__rec-dot {
+  background: #5f5d57;
+}
+.is-live .activites__rec-dot {
+  background: #ebc017;
+}
+
+/* The 3D town scene behind the timeline is not wanted */
+.histoire__viz {
+  display: none !important;
+}
+
+/* The range ends on the "Tout commence par un geste." circle: no dial, years, counter or entries after it. */
+.histoire__panel,
+.histoire__ring,
+.histoire__viz {
+  display: none !important;
+}
+.histoire__intro {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+.histoire {
+  height: 200svh !important;
+}
+/* No "03 Notre histoire" label above the quote */
+.histoire__intro > .label {
+  display: none !important;
+}
+/* Longer quote text: smaller type and a wider measure so it fits inside the circle area. */
+.histoire__intro-title {
+  max-width: min(22ch, 86vw) !important;
+  font-size: clamp(1.6rem, .4rem + 3.6vw, 4.6rem) !important;
+  line-height: 1.12 !important;
+}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { submitForm } from '../utils/submitForm';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Users, Sparkles, CheckCircle2, Award, Gift, DollarSign } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
@@ -37,8 +38,13 @@ export const VolunteerDonate: React.FC<VolunteerDonateProps> = ({ currency }) =>
     setShowCertificate(true);
   };
 
-  const handleVolunteerSubmit = (e: React.FormEvent) => {
+  const handleVolunteerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const res = await submitForm('seva', { name: vName, email: vEmail, subject: 'Volunteer sign-up', skills: vSkills });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     playSingingBowlSound();
     setVSubmitted(true);
   };

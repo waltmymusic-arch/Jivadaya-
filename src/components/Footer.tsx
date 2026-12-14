@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { submitForm } from '../utils/submitForm';
+import { useSiteSettings } from '../utils/siteContent';
 import { playSingingBowlSound, playPageTurnSound } from '../utils/sound';
-import { Star, X, MapPin, Phone, Sparkles, Mail } from 'lucide-react';
+import { Star, X, MapPin, Phone, Sparkles, Mail, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 interface FooterProps {
   onNavigate: (sectionId: string) => void;
@@ -8,8 +10,35 @@ interface FooterProps {
   onOpenAdminPanel?: () => void;
 }
 
+const EXPLORE_LINKS: { id: string; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'shop', label: 'Sacred Shop (Books)' },
+  { id: 'courses', label: 'Courses & Academy' },
+  { id: 'events', label: 'Global Events' },
+  { id: 'bookings', label: 'Services & Bookings' },
+  { id: 'organisation', label: 'About Us & Mission' },
+  { id: 'team', label: 'Meet Our Team' },
+  { id: 'blog', label: 'Articles & Blog' },
+  { id: 'support', label: 'Volunteer & Donate' },
+  { id: 'contact', label: 'Contact & Support' },
+];
+
+const INITIATIVES = [
+  'Jiva Daya (Universal Mercy & Ahimsa)',
+  'Pure Vedantic Literature (BBT Distribution)',
+  'Jivadaya Mobile Wisdom Libraries',
+  'Sacred Palm-Leaf Manuscript Digitization',
+  'Daily Free Prasadam (Food for Life)',
+  'Vedic E-Learning & Certified Courses',
+  'Prison & University Book Sponsorships',
+  'Free Spiritual Guidance & Counseling',
+];
+
 export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdminPanel }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const site = useSiteSettings();
+  const supportEmail = site.contact?.supportEmail || 'support@jivadaya.org';
+  const phone = site.contact?.phone || '+91 8010684671';
   const [subscribed, setSubscribed] = useState(false);
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [selectedStars, setSelectedStars] = useState(5);
@@ -35,9 +64,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdminPanel }) 
     5: 'Transcendental & Exemplary! 🪷'
   };
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail) return;
+    const res = await submitForm('newsletter', { email: newsletterEmail, source: 'Footer' });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     playSingingBowlSound();
     setSubscribed(true);
     setNewsletterEmail('');
@@ -63,322 +97,175 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdminPanel }) 
   };
 
   const toggleTag = (tag: string) => {
-    setSelectedTags(prev => 
+    setSelectedTags(prev =>
       prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
     );
   };
+
+  const socials: { label: string; href: string; icon: React.ReactNode }[] = [
+    {
+      label: 'Facebook',
+      href: site.social?.facebook || 'https://www.facebook.com',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+        </svg>
+      ),
+    },
+    {
+      label: 'YouTube',
+      href: site.social?.youtube || 'https://www.youtube.com',
+      icon: (
+        <svg width="20" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Instagram',
+      href: site.social?.instagram || 'https://www.instagram.com',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Twitter / X',
+      href: site.social?.twitter || 'https://twitter.com',
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
+    },
+  ];
 
   return (
     <>
       <footer className="footer-fixed global-site-footer">
         <div className="container footer-inner-container">
-          
-          {/* =========================================================================
-              NEWSLETTER CARD (COMFORTABLE PADDING & VIBRANT INTERACTIVITY)
-              ========================================================================= */}
-          <div className="footer-newsletter-card transition-shadow duration-300 hover:shadow-lg">
-            <div className="footer-newsletter-grid">
-              <div className="footer-newsletter-text">
-                <span className="font-sans footer-kicker-badge flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600 inline animate-pulse" />
-                  <span>STAY SPIRITUALLY CONNECTED</span>
-                </span>
-                <h3 className="font-serif footer-newsletter-title">
-                  Eternal Insights & Vedic Blessings
-                </h3>
-                <p className="text-body footer-newsletter-desc">
-                  Subscribe to receive daily spiritual quotes, sacred book release updates, festival schedules, and Vedic wisdom from ISKCON Pune.
-                </p>
-              </div>
 
-              <div className="footer-newsletter-form-col">
-                {subscribed ? (
-                  <div className="footer-subscribed-msg">
-                    🌸 Haribol! Thank you for subscribing to Divine Wisdom updates.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubscribe} className="footer-subscribe-form">
-                    <div className="relative flex-1 flex items-center">
-                      <Mail className="w-4 h-4 text-amber-800/50 absolute left-4 pointer-events-none" />
-                      <input
-                        type="email"
-                        required
-                        placeholder="Enter your email address..."
-                        value={newsletterEmail}
-                        onChange={(e) => setNewsletterEmail(e.target.value)}
-                        className="footer-email-input"
-                        style={{ paddingLeft: '2.5rem' }}
-                      />
-                    </div>
-                    <button type="submit" className="footer-subscribe-btn">
-                      SUBSCRIBE!
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-
-            {/* Social Connect & Direct Contact Row */}
-            <div className="footer-social-connect-row">
-              <div className="footer-social-wrap">
-                <span className="font-sans footer-follow-label">Follow & Connect:</span>
-                <div className="footer-social-links-list">
-                  <a
-                    href="https://www.facebook.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Facebook"
-                    className="footer-social-link"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                    </svg>
-                    <span>Facebook</span>
-                  </a>
-
-                  <a
-                    href="https://www.youtube.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="YouTube"
-                    className="footer-social-link"
-                  >
-                    <svg width="18" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                    </svg>
-                    <span>YouTube</span>
-                  </a>
-
-                  <a
-                    href="https://www.instagram.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Instagram"
-                    className="footer-social-link"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-                    </svg>
-                    <span>Instagram</span>
-                  </a>
-
-                  <a
-                    href="https://twitter.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Twitter / X"
-                    className="footer-social-link"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                    </svg>
-                    <span>Twitter</span>
-                  </a>
-
-                  <a
-                    href="https://maps.google.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Book Store Location"
-                    className="footer-social-link"
-                  >
-                    <MapPin className="w-4 h-4 text-[#ff7200]" />
-                    <span>NVCC Store</span>
-                  </a>
-                </div>
-              </div>
-
-              <div className="footer-direct-contact">
-                <div className="flex items-center gap-1.5">
-                  <svg
-                    className="footer-contact-icon"
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
-                  </svg>
-                  <span>Contact:</span>
-                  <a href="mailto:support@jivadaya.org" className="footer-contact-email">
-                    support@jivadaya.org
-                  </a>
-                </div>
-
-                <span className="hidden sm:inline text-stone-400">|</span>
-
-                <div className="flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#2C1A12]" />
-                  <a href="tel:+918010684671" className="footer-contact-email">
-                    +91 8010684671
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              3 SPACIOUS, UN-SQUEEZED COLUMNS
-              ========================================================================= */}
-          <div className="footer-columns-grid">
-            
-            {/* Column 1: Navigation Links (2 Organized Columns, Full Readable Names with Micro-Interaction) */}
-            <div className="footer-col footer-col-nav">
-              <h3 className="font-serif footer-col-title flex items-center gap-2">
-                <span>Explore Jivadaya</span>
-              </h3>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-left">
-                <div className="flex flex-col space-y-2.5">
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('home'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Home</span>
+          {/* ============ Row 1: newsletter + wisdom ============ */}
+          <div className="ft-top">
+            <section className="ft-news" aria-labelledby="ft-news-title">
+              <span className="ft-kicker">
+                <Sparkles className="w-3.5 h-3.5" />
+                Stay spiritually connected
+              </span>
+              <h3 id="ft-news-title" className="ft-news-title">Eternal Insights &amp; Vedic Blessings</h3>
+              <p className="ft-news-desc">
+                Daily spiritual quotes, sacred book releases, festival schedules and Vedic wisdom from ISKCON Pune, in your inbox.
+              </p>
+              {subscribed ? (
+                <div className="ft-subscribed">🌸 Haribol! Thank you for subscribing to Divine Wisdom updates.</div>
+              ) : (
+                <form onSubmit={handleSubscribe} className="ft-pill">
+                  <Mail className="ft-pill-icon" aria-hidden="true" />
+                  <input
+                    type="email"
+                    required
+                    aria-label="Email address"
+                    placeholder="Enter your email address"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    className="ft-pill-input"
+                  />
+                  <button type="submit" className="ft-pill-btn">
+                    Subscribe <ArrowRight className="w-4 h-4" />
                   </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('shop'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Sacred Shop (Books)</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('courses'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Courses & Academy</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('events'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Global Events</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('bookings'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Services & Bookings</span>
-                  </button>
-                </div>
+                </form>
+              )}
+              <p className="ft-fine">No spam. Unsubscribe any time.</p>
+            </section>
 
-                <div className="flex flex-col space-y-2.5">
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('organisation'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>About Us & Mission</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('team'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Meet Our Team</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('blog'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Articles & Blog</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('support'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Volunteer & Donate</span>
-                  </button>
-                  <button type="button" onClick={() => { playPageTurnSound(); onNavigate('contact'); }} className="font-sans footer-nav-link group flex items-center gap-1.5">
-                    <span className="text-amber-500 opacity-0 group-hover:opacity-100 transition-all text-xs -ml-2 group-hover:ml-0 font-bold">›</span>
-                    <span>Contact & Support</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Column 2: Key Initiatives (Golden Diamond Bullets with Micro-Hover) */}
-            <div className="footer-col footer-col-contributions">
-              <h3 className="font-serif footer-col-title flex items-center gap-2">
-                <span>Sacred Initiatives</span>
-              </h3>
-              <div className="footer-links-col">
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Jiva Daya (Universal Mercy & Ahimsa)</span>
+            <aside className="ft-wisdom" aria-label="Timeless wisdom">
+              <span className="ft-qmark" aria-hidden="true">&ldquo;</span>
+              <span className="ft-wisdom-label">Timeless Wisdom</span>
+              <blockquote className="ft-quote">
+                Books are the basis. Purity is the force. Preaching is the essence. Utility is the principle.
+              </blockquote>
+              <cite className="ft-cite">A. C. Bhaktivedanta Swami Prabhupāda</cite>
+              <div className="ft-rate-row">
+                <span className="ft-stars" aria-hidden="true">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />
+                  ))}
                 </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Pure Vedantic Literature (BBT Distribution)</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Jivadaya Mobile Wisdom Libraries</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Sacred Palm-Leaf Manuscript Digitization</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Daily Free Prasadam (Food for Life)</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Vedic E-Learning & Certified Courses</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Prison & University Book Sponsorships</span>
-                </span>
-                <span className="font-sans footer-bullet-item group flex items-start gap-1.5 hover:text-amber-950 transition-colors cursor-default">
-                  <span className="text-amber-600 font-bold text-xs mt-0.5 group-hover:scale-125 transition-transform">✦</span>
-                  <span>Free Spiritual Guidance & Counseling</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Column 3: Words of Wisdom & Rating Box */}
-            <div className="footer-col footer-col-wisdom">
-              <h3 className="font-serif footer-col-title">Timeless Wisdom</h3>
-              <div className="footer-quote-box transition-all hover:border-amber-600">
-                <p className="font-serif footer-quote-text">
-                  &ldquo;Books are the basis. Purity is the force. Preaching is the essence. Utility is the principle.&rdquo;
-                </p>
-                <span className="font-sans footer-quote-author">
-                  — A. C. BHAKTIVEDANTA SWAMI PRABHUPĀDA
-                </span>
-              </div>
-
-              {/* Rating Box */}
-              <div className="footer-rating-box">
+                <span className="ft-score">{ratingStats.average}</span>
+                <span className="ft-count">from {ratingStats.count} ratings</span>
                 <button
                   type="button"
-                  className="footer-rating-row group"
-                  onClick={() => setRatingModalOpen(true)}
-                  title="See visitor ratings"
+                  className="ft-rate-btn"
+                  onClick={() => { playPageTurnSound(); setRatingModalOpen(true); }}
                 >
-                  <span className="footer-rating-stars group-hover:scale-105 transition-transform">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />
-                    ))}
-                  </span>
-                  <span className="footer-rating-score">{ratingStats.average}</span>
-                  <span className="footer-rating-count">from {ratingStats.count} ratings</span>
+                  Rate this website
                 </button>
-
-                <div>
-                  <button
-                    type="button"
-                    className="footer-rating-btn"
-                    onClick={() => {
-                      playPageTurnSound();
-                      setRatingModalOpen(true);
-                    }}
-                  >
-                    <Star className="w-3.5 h-3.5 mr-1" />
-                    <span>Rate this website</span>
-                  </button>
-                </div>
               </div>
-            </div>
-
+            </aside>
           </div>
 
-          {/* Signature Row - Srila Prabhupada Insignia */}
-          <div className="footer-signature-row flex flex-col items-center justify-center">
-            <div
-              className="font-serif italic text-2xl sm:text-[1.8rem] font-semibold tracking-wide text-[#2C1A12] select-none py-1"
-              style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
-                filter: 'drop-shadow(0 2px 8px rgba(212, 175, 55, 0.25))'
-              }}
-            >
-              A. C. Bhaktivedanta Swami Prabhupāda
+          {/* ============ Row 2: link columns ============ */}
+          <div className="ft-main">
+            <nav className="ft-col ft-explore" aria-label="Explore Jivadaya">
+              <h4 className="ft-col-title">Explore Jivadaya</h4>
+              <ul className="ft-list ft-two">
+                {EXPLORE_LINKS.map((l) => (
+                  <li key={l.id}>
+                    <button type="button" className="ft-link" onClick={() => { playPageTurnSound(); onNavigate(l.id); }}>
+                      <ArrowRight className="ft-link-arrow" aria-hidden="true" />
+                      {l.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="ft-col">
+              <h4 className="ft-col-title">Sacred Initiatives</h4>
+              <ul className="ft-list">
+                {INITIATIVES.map((t) => (
+                  <li key={t} className="ft-bullet">
+                    <span aria-hidden="true">✦</span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="text-[10px] sm:text-[11px] font-sans font-semibold tracking-[0.25em] text-[#d97706] uppercase">
-              FOUNDER-ĀCĀRYA OF ISKCON
+
+            <div className="ft-col ft-connect">
+              <h4 className="ft-col-title">Get in Touch</h4>
+              <a className="ft-contact-row" href={`mailto:${supportEmail}`}>
+                <span className="ft-ico"><Mail className="w-4 h-4" aria-hidden="true" /></span>
+                <span><small>Email</small>{supportEmail}</span>
+              </a>
+              <a className="ft-contact-row" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
+                <span className="ft-ico"><Phone className="w-4 h-4" aria-hidden="true" /></span>
+                <span><small>Phone</small>{phone}</span>
+              </a>
+              <a className="ft-contact-row" href={site.contact?.mapsUrl || 'https://maps.google.com'} target="_blank" rel="noopener noreferrer">
+                <span className="ft-ico"><MapPin className="w-4 h-4" aria-hidden="true" /></span>
+                <span><small>Visit us</small>NVCC Book Store <ArrowUpRight className="w-3.5 h-3.5 inline" /></span>
+              </a>
+              <div className="ft-socials">
+                {socials.map((s) => (
+                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="ft-social">
+                    {s.icon}
+                  </a>
+                ))}
+              </div>
             </div>
+          </div>
+
+          {/* ============ Row 3: signature + legal ============ */}
+          <div className="ft-sign">
+            <span className="ft-orn" aria-hidden="true"><i /><b>✦</b><i /></span>
+            <div className="ft-sign-name">A. C. Bhaktivedanta Swami Prabhupāda</div>
+            <div className="ft-sign-role">Founder-Ācārya of ISKCON</div>
+          </div>
+          <div className="ft-bottom">
+            <p>© {new Date().getFullYear()} Jivadaya · ISKCON Pune NVCC. All rights reserved.</p>
+            <p className="ft-mantra">Hare Krishna Hare Krishna · Krishna Krishna Hare Hare · Hare Rama Hare Rama · Rama Rama Hare Hare</p>
           </div>
         </div>
 
@@ -498,409 +385,460 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdminPanel }) 
 
       <style jsx>{`
         .global-site-footer {
-          background-color: #F2ECE1;
-          border-top: 1px solid rgba(26, 22, 20, 0.1);
-          padding: 3.5rem 4vw 2.2rem;
-          width: 100%;
+          background: #F2ECE1;
           color: #2C1A12;
+          border-top: 1px solid rgba(26, 22, 20, 0.1);
+          width: 100%;
           box-sizing: border-box;
-          min-height: auto;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
+          padding: 4rem 4vw 1.6rem;
         }
-
         .footer-inner-container {
           width: 100%;
-          max-width: 1300px;
+          max-width: 1240px;
           margin: 0 auto;
           display: flex;
           flex-direction: column;
-          gap: 2.6rem;
+          gap: 3rem;
         }
 
-        .footer-newsletter-card {
-          background-color: #FAF7F2;
-          border-radius: 18px;
-          padding: 1.8rem 2.8rem;
-          border: 1px solid rgba(26, 22, 20, 0.08);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
-          width: 100%;
-          box-sizing: border-box;
-        }
-
-        .footer-newsletter-grid {
+        /* ---- Row 1 ---- */
+        .ft-top {
           display: grid;
-          grid-template-columns: 1.25fr 1fr;
-          gap: 2.5rem;
+          grid-template-columns: 1.3fr 1fr;
+          gap: 1.6rem;
+        }
+        .ft-news {
+          background: #FAF7F2;
+          border: 1px solid rgba(26, 22, 20, 0.08);
+          border-radius: 24px;
+          padding: 2.4rem 2.6rem;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+        }
+        .ft-kicker {
+          display: inline-flex;
           align-items: center;
-          border-bottom: 1px solid rgba(26, 22, 20, 0.08);
-          padding-bottom: 1.2rem;
-          margin-bottom: 1.1rem;
-        }
-
-        .footer-kicker-badge {
+          gap: 0.45rem;
           color: #d97706;
-          font-size: 0.8rem;
+          font-size: 0.74rem;
           font-weight: 700;
+          letter-spacing: 0.2em;
           text-transform: uppercase;
-          letter-spacing: 2.5px;
-          display: block;
         }
-
-        .footer-newsletter-title {
-          color: #2C1A12;
-          font-size: 1.7rem;
-          margin: 0.25rem 0 0.4rem;
-          line-height: 1.25;
-          font-weight: 600;
+        .ft-news-title {
+          margin: 0.6rem 0 0.55rem;
           font-family: Georgia, 'Times New Roman', serif;
-        }
-
-        .footer-newsletter-desc {
-          color: #8C7364;
-          font-size: 0.95rem;
-          margin: 0;
-          line-height: 1.6;
-        }
-
-        .footer-subscribed-msg {
-          background-color: rgba(255, 123, 0, 0.1);
-          border: 1px solid #ff7200;
-          padding: 0.8rem 1.3rem;
-          border-radius: 50px;
-          text-align: center;
-          color: #ff7200;
+          font-size: 2.1rem;
+          line-height: 1.18;
           font-weight: 600;
-          font-size: 0.9rem;
+          color: #2C1A12;
         }
-
-        .footer-subscribe-form {
+        .ft-news-desc {
+          margin: 0 0 1.6rem;
+          color: #8C7364;
+          font-size: 0.97rem;
+          line-height: 1.65;
+          max-width: 52ch;
+        }
+        .ft-pill {
+          position: relative;
           display: flex;
-          gap: 0.85rem;
-          width: 100%;
+          align-items: center;
+          gap: 0.4rem;
+          padding: 0.35rem;
+          border-radius: 999px;
+          background: #fff;
+          border: 1px solid rgba(26, 22, 20, 0.14);
+          transition: border-color 0.2s, box-shadow 0.2s;
         }
-
-        .footer-email-input {
+        .ft-pill:focus-within {
+          border-color: #ff7200;
+          box-shadow: 0 0 0 4px rgba(255, 114, 0, 0.12);
+        }
+        .ft-pill :global(.ft-pill-icon) {
+          width: 1.05rem;
+          height: 1.05rem;
+          margin-left: 1rem;
+          color: rgba(140, 115, 100, 0.8);
+          flex-shrink: 0;
+        }
+        .ft-pill-input {
           flex: 1;
           min-width: 0;
-          padding: 0.8rem 1.4rem;
-          border-radius: 50px;
-          border: 1px solid rgba(26, 22, 20, 0.15);
-          background-color: #F2ECE1;
-          color: #2C1A12;
-          font-size: 0.92rem;
-          outline: none;
-        }
-
-        .footer-subscribe-btn {
-          padding: 0.8rem 2rem;
-          border-radius: 50px;
-          font-size: 0.85rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 1.5px;
-          cursor: pointer;
-          white-space: nowrap;
-          flex-shrink: 0;
-          background-color: #ff7200;
-          color: #fff;
+          height: 2.8rem;
           border: none;
-          transition: background-color 0.2s ease;
+          outline: none;
+          background: transparent;
+          color: #2C1A12;
+          font-size: 0.95rem;
+          padding: 0 0.4rem;
+        }
+        .ft-pill-input::placeholder {
+          color: #8C7364;
+        }
+        .ft-pill-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          height: 2.8rem;
+          padding: 0 1.6rem;
+          border: none;
+          border-radius: 999px;
+          background: #ff7200;
+          color: #fff;
+          font-size: 0.8rem;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          white-space: nowrap;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .ft-pill-btn:hover {
+          background: #e06500;
+        }
+        .ft-fine {
+          margin: 0.8rem 0 0 1.2rem;
+          font-size: 0.78rem;
+          color: #8C7364;
+        }
+        .ft-subscribed {
+          padding: 1rem 1.3rem;
+          border-radius: 999px;
+          border: 1px solid #ff7200;
+          background: rgba(255, 114, 0, 0.1);
+          color: #ff7200;
+          font-weight: 600;
+          font-size: 0.92rem;
+          text-align: center;
         }
 
-        .footer-subscribe-btn:hover {
-          background-color: #e06500;
+        .ft-wisdom {
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          border-radius: 24px;
+          padding: 2.4rem 2.4rem 2rem;
+          background: linear-gradient(160deg, #FFF1E0 0%, #FAF7F2 70%);
+          border: 1px solid rgba(217, 119, 6, 0.25);
+        }
+        .ft-qmark {
+          position: absolute;
+          right: 1.4rem;
+          top: -0.9rem;
+          font-family: Georgia, serif;
+          font-size: 9rem;
+          line-height: 1;
+          color: rgba(217, 119, 6, 0.16);
+          pointer-events: none;
+        }
+        .ft-wisdom-label {
+          color: #d97706;
+          font-size: 0.74rem;
+          font-weight: 700;
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+        }
+        .ft-quote {
+          margin: 0.8rem 0 0.9rem;
+          font-family: Georgia, 'Times New Roman', serif;
+          font-style: italic;
+          font-size: 1.25rem;
+          line-height: 1.55;
+          color: #2C1A12;
+        }
+        .ft-cite {
+          font-style: normal;
+          color: #d97706;
+          font-size: 0.78rem;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+        }
+        .ft-rate-row {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0.4rem 0.7rem;
+          margin-top: auto;
+          padding-top: 1.4rem;
+        }
+        .ft-stars {
+          display: inline-flex;
+          gap: 2px;
+        }
+        .ft-score {
+          font-size: 1.25rem;
+          font-weight: 800;
+          color: #2C1A12;
+        }
+        .ft-count {
+          font-size: 0.83rem;
+          color: #78716c;
+        }
+        .ft-rate-btn {
+          margin-left: auto;
+          padding: 0.5rem 1.2rem;
+          border-radius: 999px;
+          border: 1.5px solid #ff7200;
+          background: transparent;
+          color: #ff7200;
+          font-size: 0.82rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.2s, color 0.2s;
+        }
+        .ft-rate-btn:hover {
+          background: #ff7200;
+          color: #fff;
         }
 
-        .footer-social-connect-row {
+        /* ---- Row 2 ---- */
+        .ft-main {
+          display: grid;
+          grid-template-columns: 1.25fr 1.1fr 1fr;
+          gap: 3rem;
+          padding-top: 0.5rem;
+          align-items: start;
+        }
+        .ft-col-title {
+          margin: 0 0 1.2rem;
+          font-family: Georgia, 'Times New Roman', serif;
+          font-size: 1.25rem;
+          font-weight: 600;
+          color: #2C1A12;
+        }
+        .ft-list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.7rem;
+        }
+        .ft-list.ft-two {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0.8rem 1.5rem;
+        }
+        .ft-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background: none;
+          border: none;
+          padding: 0;
+          cursor: pointer;
+          text-align: left;
+          color: #8C7364;
+          font-size: 0.94rem;
+          transition: color 0.2s;
+        }
+        .ft-link :global(.ft-link-arrow) {
+          width: 0.85rem;
+          height: 0.85rem;
+          color: #ff7200;
+          margin-left: -1.3rem;
+          opacity: 0;
+          transition: margin 0.2s, opacity 0.2s;
+        }
+        .ft-link:hover {
+          color: #ff7200;
+        }
+        .ft-link:hover :global(.ft-link-arrow) {
+          margin-left: 0;
+          opacity: 1;
+        }
+        .ft-bullet {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.6rem;
+          color: #8C7364;
+          font-size: 0.92rem;
+          line-height: 1.5;
+        }
+        .ft-bullet span {
+          color: #d97706;
+          font-size: 0.7rem;
+          margin-top: 0.3rem;
+        }
+        .ft-connect {
+          display: flex;
+          flex-direction: column;
+          gap: 0.7rem;
+        }
+        .ft-connect .ft-col-title {
+          margin-bottom: 0.5rem;
+        }
+        .ft-contact-row {
+          display: flex;
+          align-items: center;
+          gap: 0.85rem;
+          padding: 0.7rem 0.9rem;
+          border-radius: 14px;
+          background: #FAF7F2;
+          border: 1px solid rgba(26, 22, 20, 0.08);
+          color: #2C1A12;
+          text-decoration: none;
+          font-size: 0.93rem;
+          font-weight: 600;
+          transition: border-color 0.2s, transform 0.2s;
+        }
+        .ft-contact-row:hover {
+          border-color: #ff7200;
+          transform: translateY(-1px);
+        }
+        .ft-contact-row small {
+          display: block;
+          font-size: 0.7rem;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #8C7364;
+          margin-bottom: 0.1rem;
+        }
+        .ft-ico {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 2.3rem;
+          height: 2.3rem;
+          border-radius: 50%;
+          background: rgba(255, 114, 0, 0.12);
+          color: #ff7200;
+          flex-shrink: 0;
+        }
+        .ft-socials {
+          display: flex;
+          gap: 0.6rem;
+          margin-top: 0.4rem;
+        }
+        .ft-social {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 2.6rem;
+          height: 2.6rem;
+          border-radius: 50%;
+          border: 1px solid rgba(26, 22, 20, 0.2);
+          color: #2C1A12;
+          transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+        }
+        .ft-social:hover {
+          background: #ff7200;
+          border-color: #ff7200;
+          color: #fff;
+          transform: translateY(-2px);
+        }
+
+        /* ---- Row 3 ---- */
+        .ft-sign {
+          text-align: center;
+        }
+        .ft-orn {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          color: #d97706;
+        }
+        .ft-orn i {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.45), transparent);
+        }
+        .ft-orn b {
+          font-size: 0.9rem;
+        }
+        .ft-sign-name {
+          margin-top: 1.3rem;
+          font-family: Georgia, 'Times New Roman', serif;
+          font-style: italic;
+          font-weight: 600;
+          font-size: 1.7rem;
+          letter-spacing: 0.02em;
+          color: #2C1A12;
+        }
+        .ft-sign-role {
+          margin-top: 0.4rem;
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.25em;
+          text-transform: uppercase;
+          color: #d97706;
+        }
+        .ft-bottom {
           display: flex;
           justify-content: space-between;
           align-items: center;
           flex-wrap: wrap;
-          gap: 1.2rem;
-        }
-
-        .footer-social-wrap {
-          display: flex;
-          align-items: center;
-          gap: 1.3rem;
-          flex-wrap: wrap;
-        }
-
-        .footer-follow-label {
-          font-size: 0.88rem;
-          font-weight: 600;
-          color: #2C1A12;
-          letter-spacing: 0.5px;
-        }
-
-        .footer-social-links-list {
-          display: flex;
-          gap: 1.2rem;
-          align-items: center;
-          flex-wrap: wrap;
-        }
-
-        .footer-social-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          color: #2C1A12;
-          font-size: 0.88rem;
-          font-weight: 500;
-          text-decoration: none;
-          transition: all 0.2s ease;
-          cursor: pointer;
-        }
-
-        .footer-social-link:hover {
-          color: #ff7200;
-        }
-
-        .footer-direct-contact {
-          display: flex;
-          align-items: center;
-          gap: 1.2rem;
-          font-size: 0.88rem;
+          gap: 0.5rem 2rem;
+          padding-top: 1.3rem;
+          border-top: 1px solid rgba(0, 0, 0, 0.08);
+          font-size: 0.8rem;
           color: #8C7364;
-          flex-wrap: wrap;
         }
-
-        .footer-contact-icon {
-          color: #2C1A12;
-          flex-shrink: 0;
+        .ft-bottom p {
+          margin: 0;
         }
-
-        .footer-contact-email {
-          color: #ff7200;
-          text-decoration: none;
-          font-weight: 600;
-        }
-
-        /* 3 Columns Grid: Generous space & readability */
-        .footer-columns-grid {
-          display: grid;
-          grid-template-columns: 1.15fr 1.15fr 0.95fr;
-          gap: 3.5rem;
-          width: 100%;
-          align-items: start;
-        }
-
-        .footer-col-title {
-          color: #2C1A12;
-          font-size: 1.28rem;
-          letter-spacing: 0.8px;
-          margin-bottom: 1rem;
-          font-weight: 600;
-          font-family: Georgia, 'Times New Roman', serif;
-        }
-
-        .footer-links-col {
-          display: flex;
-          flex-direction: column;
-          gap: 0.65rem;
-          align-items: flex-start;
-        }
-
-        .footer-nav-link {
-          font-size: 0.92rem;
-          color: #8C7364;
-          text-decoration: none;
-          transition: color 0.2s ease;
-          line-height: 1.7;
-          background: none;
-          border: none;
-          padding: 0;
-          cursor: pointer;
-          text-align: left;
-        }
-
-        .footer-nav-link:hover {
-          color: #ff7200;
-        }
-
-        .footer-bullet-item {
-          font-size: 0.9rem;
-          color: #8C7364;
-          line-height: 1.75;
-        }
-
-        .footer-quote-box {
-          border-left: 3.5px solid #d97706;
-          padding-left: 1.1rem;
+        .ft-mantra {
           font-style: italic;
         }
 
-        .footer-quote-text {
-          color: #2C1A12;
-          font-size: 0.98rem;
-          line-height: 1.65;
-          margin-bottom: 0.6rem;
-          font-family: Georgia, 'Times New Roman', serif;
-        }
-
-        .footer-quote-author {
-          color: #d97706;
-          font-size: 0.78rem;
-          text-transform: uppercase;
-          letter-spacing: 2px;
-          font-weight: 600;
-          display: block;
-          font-style: normal;
-        }
-
-        /* Rating Box */
-        .footer-rating-box {
-          margin-top: 1.2rem;
-        }
-
-        .footer-rating-row {
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          flex-wrap: wrap;
-          background: none;
-          border: none;
-          padding: 0;
-          cursor: pointer;
-          text-align: left;
-        }
-
-        .footer-rating-row:hover .footer-rating-count {
-          text-decoration: underline;
-        }
-
-        .footer-rating-stars {
-          display: inline-flex;
-          gap: 3px;
-        }
-
-        .footer-rating-score {
-          font-size: 1.3rem;
-          font-weight: 800;
-          color: #2C1A12;
-        }
-
-        .footer-rating-count {
-          font-size: 0.85rem;
-          color: #78716c;
-        }
-
-        .footer-rating-btn {
-          margin-top: 0.8rem;
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          padding: 0.55rem 1.3rem;
-          border-radius: 999px;
-          cursor: pointer;
-          border: 1.5px solid #ff7200;
-          background: transparent;
-          color: #ff7200;
-          font-size: 0.85rem;
-          font-weight: 700;
-          transition: background-color 0.25s ease, color 0.25s ease;
-        }
-
-        .footer-rating-btn:hover {
-          background-color: #ff7200;
-          color: #fff;
-        }
-
-        /* Signature Row */
-        .footer-signature-row {
-          text-align: center;
-          padding: 1.2rem 0 0.6rem;
-          border-top: 1px solid rgba(0, 0, 0, 0.08);
-        }
-
-        /* Tablet Responsive (<= 1024px) */
-        @media (max-width: 1024px) {
-          .footer-newsletter-grid {
-            grid-template-columns: 1fr;
-            gap: 1.2rem;
-          }
-          .footer-columns-grid {
+        @media (max-width: 1100px) {
+          .ft-main {
             grid-template-columns: 1fr 1fr;
-            gap: 2rem;
+          }
+          .ft-explore {
+            grid-column: 1 / -1;
           }
         }
-
-        /* Mobile Screens (<= 768px) */
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
+          .ft-top {
+            grid-template-columns: 1fr;
+          }
+        }
+        @media (max-width: 640px) {
           .global-site-footer {
-            padding: 1.8rem 1rem 1.2rem !important;
-            height: auto !important;
-            position: relative !important;
+            padding: 2.6rem 1.1rem 1.4rem;
           }
-
-          .footer-newsletter-card {
-            padding: 1.2rem 1rem !important;
-            border-radius: 12px !important;
+          .footer-inner-container {
+            gap: 2.2rem;
           }
-
-          .footer-newsletter-grid {
-            grid-template-columns: 1fr !important;
-            gap: 1rem !important;
-            padding-bottom: 1rem !important;
-            margin-bottom: 1rem !important;
+          .ft-news,
+          .ft-wisdom {
+            padding: 1.7rem 1.3rem;
           }
-
-          .footer-newsletter-title {
-            font-size: 1.3rem !important;
+          .ft-news-title {
+            font-size: 1.55rem;
           }
-
-          .footer-subscribe-form {
-            flex-direction: column !important;
-            gap: 0.5rem !important;
-            width: 100% !important;
+          .ft-pill {
+            flex-wrap: wrap;
+            border-radius: 22px;
+            padding: 0.5rem;
           }
-
-          .footer-email-input {
-            width: 100% !important;
-            box-sizing: border-box !important;
-            padding: 0.6rem 1rem !important;
-            font-size: 0.84rem !important;
+          .ft-pill-input {
+            flex-basis: calc(100% - 2.5rem);
           }
-
-          .footer-subscribe-btn {
-            width: 100% !important;
-            box-sizing: border-box !important;
-            padding: 0.6rem 1.2rem !important;
-            font-size: 0.82rem !important;
+          .ft-pill-btn {
+            width: 100%;
+            justify-content: center;
           }
-
-          .footer-social-connect-row {
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            gap: 0.8rem !important;
+          .ft-rate-btn {
+            margin-left: 0;
           }
-
-          .footer-social-wrap {
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            gap: 0.5rem !important;
-            width: 100% !important;
+          .ft-main {
+            grid-template-columns: 1fr;
+            gap: 2.2rem;
           }
-
-          .footer-social-links-list {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 0.6rem 1rem !important;
-            width: 100% !important;
+          .ft-list.ft-two {
+            grid-template-columns: 1fr 1fr;
           }
-
-          .footer-columns-grid {
-            display: grid !important;
-            grid-template-columns: 1fr !important;
-            gap: 1.6rem !important;
-            width: 100% !important;
+          .ft-sign-name {
+            font-size: 1.3rem;
           }
-
-          .footer-col-title {
-            font-size: 1.05rem !important;
-            margin-bottom: 0.5rem !important;
+          .ft-bottom {
+            flex-direction: column;
+            align-items: flex-start;
           }
         }
       `}</style>

@@ -2,11 +2,46 @@ import type { Metadata } from 'next';
 import 'lenis/dist/lenis.css';
 import '../index.css';
 
+const siteTitle = 'Jivadaya | ISKCON Pune';
+const siteDescription =
+  'Jivadaya is a not-for-profit initiative run by ISKCON Pune, distributing the compassion of Lord Chaitanya to all through books, education, and value-based outreach.';
+
 export const metadata: Metadata = {
-  title: 'JIVADAYA - Spiritual Wisdom & Literature',
-  description: 'Digital Temple of Knowledge - Sacred Library of Wisdom, Spiritual Books & Compassionate Service',
+  metadataBase: new URL('https://jivadaya.org'),
+  title: siteTitle,
+  description: siteDescription,
+  applicationName: 'Jivadaya ISKCON Pune',
+  manifest: '/site.webmanifest',
   icons: {
-    icon: '/favicon.ico',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'Jivadaya ISKCON Pune',
+    title: siteTitle,
+    description: siteDescription,
+    locale: 'en_IN',
+    images: [
+      {
+        url: '/og-jivadaya.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'ISKCON Pune and Jivadaya logo: Distributing the compassion of Lord Chaitanya to all',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: siteTitle,
+    description: siteDescription,
+    images: ['/og-jivadaya.jpg'],
   },
 };
 

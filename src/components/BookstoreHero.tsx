@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, BookOpen, Compass, Search, Bot, ArrowRight, Check, Heart } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
-import { BOOKS_DATA } from '../data/books';
+import { useBooks } from '../utils/booksManager';
 import { Book } from '../types';
 
 interface BookstoreHeroProps {
@@ -16,6 +16,7 @@ export const BookstoreHero: React.FC<BookstoreHeroProps> = ({
   onSelectCategory,
   onOpenLibraryDrawer,
 }) => {
+  const BOOKS_DATA = useBooks();
   const [aiQuery, setAiQuery] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<string | null>(null);

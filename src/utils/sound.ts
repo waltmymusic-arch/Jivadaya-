@@ -222,6 +222,8 @@ export function initAutoAmbientSound(_onStatusChange?: (active: boolean) => void
  * Helper tone for singing bowl chime
  */
 export function playSingingBowlSound() {
+  return; // all UI sounds permanently disabled per user request
+  // eslint-disable-next-line no-unreachable
   try {
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
@@ -251,6 +253,8 @@ export function playSingingBowlSound() {
  * Helper tone for page turn sound
  */
 export function playPageTurnSound() {
+  return; // all UI sounds permanently disabled per user request
+  // eslint-disable-next-line no-unreachable
   try {
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
@@ -280,6 +284,8 @@ export function playPageTurnSound() {
  * Delightful crystal chime sound when a book flies into the cart
  */
 export function playCartChimeSound() {
+  return; // all UI sounds permanently disabled per user request
+  // eslint-disable-next-line no-unreachable
   try {
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;

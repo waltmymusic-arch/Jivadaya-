@@ -1,5 +1,6 @@
-import { EventItem } from '../types';
+﻿import { EventItem } from '../types';
 import { EVENTS_DATA } from '../data/events';
+import { getRemote } from './siteContent';
 
 const EVENTS_STORAGE_KEY = 'jivadaya_events_v1';
 export const EVENTS_CHANGED_EVENT = 'jivadaya_events_changed';
@@ -12,6 +13,9 @@ export function getStoredEvents(): EventItem[] {
   if (typeof window === 'undefined') {
     return EVENTS_DATA;
   }
+
+  const remote = getRemote<EventItem>('events');
+  if (remote) return remote;
 
   try {
     const raw = localStorage.getItem(EVENTS_STORAGE_KEY);

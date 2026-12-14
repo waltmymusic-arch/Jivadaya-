@@ -1,0 +1,229 @@
+/* "Meet our team": pinned horizontal card carousel driven by page scroll. Scoped under .mt-*  */
+
+.mt-outer {
+  --mt-ink: #1b2430;
+  --mt-text: #5a6068;
+  --mt-line: #1b2430;
+  --mt-card-w: clamp(240px, 17.1vw, 340px);
+  --mt-gap: clamp(16px, 1.9vw, 38px);
+  --mt-left: clamp(20px, 13.7vw, 300px);
+  --mt-col: clamp(0px, 41.3vw, 900px); /* where the cards start (desktop) */
+  position: relative;
+  width: 100%;
+  background: #fff;
+  color: var(--mt-ink);
+  font-family: 'Figtree', 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* height is set from JS: 100vh + horizontal distance */
+}
+
+.mt-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: var(--mt-col) minmax(0, 1fr);
+  align-items: center;
+  overflow: hidden;
+}
+
+.mt-intro {
+  padding-left: var(--mt-left);
+  padding-right: clamp(16px, 2vw, 48px);
+}
+
+.mt-outer .mt-title,
+.mt-outer .mt-name {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.mt-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 3.45vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--mt-ink);
+}
+
+.mt-lead {
+  margin: clamp(20px, 2.4vw, 42px) 0 0;
+  max-width: 27em;
+  font-size: clamp(1rem, 1vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--mt-text);
+}
+
+.mt-nav {
+  display: flex;
+  gap: clamp(14px, 1.45vw, 28px);
+  margin-top: clamp(24px, 2.5vw, 48px);
+}
+
+.mt-arrow {
+  width: clamp(34px, 2.1vw, 44px);
+  height: clamp(34px, 2.1vw, 44px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--mt-ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mt-ink);
+  cursor: pointer;
+  transition: opacity 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+}
+
+.mt-arrow svg {
+  width: 38%;
+  height: 38%;
+}
+
+.mt-arrow:hover:not(:disabled) {
+  background: var(--mt-ink);
+  color: #fff;
+}
+
+.mt-arrow:focus-visible {
+  outline: 2px solid var(--mt-ink);
+  outline-offset: 3px;
+}
+
+.mt-arrow:disabled {
+  opacity: 0.18;
+  cursor: default;
+}
+
+/* the card rail */
+.mt-rail {
+  overflow: hidden;
+  min-width: 0;
+  padding-right: 3vw;
+}
+
+.mt-track {
+  display: flex;
+  gap: var(--mt-gap);
+  width: max-content;
+  will-change: transform;
+}
+
+.mt-card {
+  flex: 0 0 var(--mt-card-w);
+  width: var(--mt-card-w);
+}
+
+.mt-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 308 / 517;
+  overflow: hidden;
+  border-radius: clamp(16px, 1.35vw, 26px);
+  background: #e9e6df;
+}
+
+.mt-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mt-name {
+  margin: clamp(14px, 1.6vw, 30px) 0 0;
+  font-size: clamp(1.1rem, 1.33vw, 1.7rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--mt-ink);
+}
+
+.mt-role {
+  margin: clamp(6px, 0.55vw, 10px) 0 0;
+  min-height: 2.8em;
+  font-size: clamp(0.8rem, 0.95vw, 1.15rem);
+  line-height: 1.4;
+  color: var(--mt-text);
+}
+
+.mt-social {
+  display: inline-grid;
+  place-items: center;
+  margin-top: clamp(10px, 1.1vw, 20px);
+  color: var(--mt-ink);
+  text-decoration: none;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.mt-social:hover {
+  transform: translateY(-2px);
+  opacity: 0.7;
+}
+
+.mt-social svg {
+  width: clamp(20px, 1.4vw, 28px);
+  height: clamp(20px, 1.4vw, 28px);
+}
+
+/* ---------- tablet / phone: heading on top, cards below ---------- */
+@media (max-width: 899px) {
+  .mt-outer {
+    --mt-card-w: min(68vw, 300px);
+    --mt-left: 20px;
+  }
+
+  .mt-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: center;
+    padding-block: 84px 28px;
+    gap: 24px;
+  }
+
+  .mt-intro {
+    padding-right: 20px;
+  }
+
+  .mt-lead {
+    max-width: 34em;
+  }
+
+  .mt-rail {
+    padding-inline: 20px;
+    align-self: start;
+  }
+
+  .mt-photo {
+    aspect-ratio: 4 / 5;
+    max-height: 44svh;
+    width: auto;
+    aspect-ratio: 308 / 380;
+  }
+
+  .mt-photo {
+    width: 100%;
+    height: min(44svh, calc(var(--mt-card-w) * 1.25));
+    aspect-ratio: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-stage {
+    position: relative;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .mt-rail {
+    overflow-x: auto;
+  }
+
+  .mt-arrow {
+    display: none;
+  }
+}

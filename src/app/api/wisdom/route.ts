@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { findExpertWisdom } from '@/data/expertWisdom';
+import { getConfig } from '@/server/appconfig';
 
 export async function POST(req: Request) {
   try {
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Query string parameter is required' }, { status: 400 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = getConfig('GEMINI_API_KEY');
 
     if (apiKey) {
       try {

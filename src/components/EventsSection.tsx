@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { submitForm } from '../utils/submitForm';
 import { motion, AnimatePresence } from 'motion/react';
 import { EVENTS_DATA } from '../data/events';
 import { getStoredEvents, EVENTS_CHANGED_EVENT } from '../utils/eventsManager';
@@ -31,8 +32,19 @@ export const EventsSection: React.FC = () => {
     setRsvpSuccess(false);
   };
 
-  const handleRsvpSubmit = (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const res = await submitForm('rsvp', {
+      name: attendeeName,
+      email: attendeeEmail,
+      subject: selectedEvent ? `RSVP: ${selectedEvent.title}` : 'Event RSVP',
+      event: selectedEvent?.title,
+      eventId: selectedEvent?.id,
+    });
+    if (!res.ok) {
+      window.alert(res.error);
+      return;
+    }
     playSingingBowlSound();
     setRsvpSuccess(true);
   };

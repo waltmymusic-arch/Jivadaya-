@@ -1,417 +1,327 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { IMPACT_STATS } from '../data/impact';
-import { BookOpen, Building2, Users, Utensils, Globe, Sparkles, GraduationCap, Video, FileText, HelpCircle, Award, CheckCircle2, Clock, ArrowRight, X, Play, Check, Laptop } from 'lucide-react';
-import { formatNumber } from '../utils/formatters';
-import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
+'use client';
 
-interface ELearningFeature {
-  title: string;
-  description: string;
-  icon: React.ElementType;
+import React, { useEffect, useRef, useState } from 'react';
+
+interface TrevorCounterSectionProps {
+  onNavigateToStore?: () => void;
 }
 
-const CARD_1_DATA = {
-  badge: 'E-Learning Platform',
-  title: 'Learn at Your Own Pace. Grow Spiritually Every Day.',
-  description: 'Structured video lessons, downloadable notes, interactive quizzes, and certificates—all rooted in timeless Vedic teachings. Begin your transformative journey today with our comprehensive online learning platform.',
-  image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=800',
-  highlights: [
-    'Structured Video Lessons by Renowned Teachers',
-    'Downloadable Notes & Reference Material',
-    'Interactive Quizzes & Self-Assessments',
-    'Official Completion Certificates'
-  ]
-};
+export const ImpactSection: React.FC<TrevorCounterSectionProps> = ({ onNavigateToStore }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0.5);
+  const [hasAnimated, setHasAnimated] = useState(false);
 
-const CARD_2_FEATURES: ELearningFeature[] = [
-  {
-    title: 'Video Lessons',
-    description: 'High-quality spiritual discourse videos by renowned teachers',
-    icon: Video
-  },
-  {
-    title: 'Downloadable Notes',
-    description: 'Comprehensive study materials and reference guides',
-    icon: FileText
-  },
-  {
-    title: 'Interactive Quizzes',
-    description: 'Test your understanding with engaging assessments',
-    icon: HelpCircle
-  },
-  {
-    title: 'Certificates',
-    description: 'Earn completion certificates for your spiritual journey',
-    icon: Award
-  },
-  {
-    title: 'Cross-Device Access',
-    description: 'Learn anywhere, anytime on all your devices',
-    icon: Laptop
-  }
-];
+  // Scroll observer to update parallax --progress (0.0 to 1.0)
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!sectionRef.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
 
-export const ImpactSection: React.FC = () => {
-  const [isEnrolledCard1, setIsEnrolledCard1] = useState<boolean>(false);
-  const [isEnrolledCard2, setIsEnrolledCard2] = useState<boolean>(false);
-  const [showSuccessToast, setShowSuccessToast] = useState<string | null>(null);
+      // Track progress as section moves across viewport
+      const totalDistance = windowHeight + rect.height;
+      const currentPos = windowHeight - rect.top;
+      const p = Math.max(0, Math.min(1.0, currentPos / totalDistance));
+      setScrollProgress(p);
 
-  const getStatIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'Book': return BookOpen;
-      case 'Building2': return Building2;
-      case 'Users': return Users;
-      case 'Utensils': return Utensils;
-      default: return Globe;
-    }
-  };
+      // Trigger digit animation when section reaches 75% into viewport
+      if (!hasAnimated && rect.top <= windowHeight * 0.75) {
+        setHasAnimated(true);
+      }
+    };
 
-  const handleEnrollCard1 = () => {
-    playSingingBowlSound();
-    setIsEnrolledCard1(true);
-    setShowSuccessToast('Successfully enrolled in the E-Learning Platform!');
-    setTimeout(() => setShowSuccessToast(null), 4500);
-  };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    handleScroll();
 
-  const handleEnrollCard2 = () => {
-    playSingingBowlSound();
-    setIsEnrolledCard2(true);
-    setShowSuccessToast('Successfully registered for Cross-Device Access & Portal Features!');
-    setTimeout(() => setShowSuccessToast(null), 4500);
-  };
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [hasAnimated]);
 
   return (
-    <section id="impact" className="py-24 bg-[#FFFDFB] text-stone-900 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-[#E17726]/10 border border-[#E17726]/30 text-[#8F4410] text-xs font-cinzel tracking-widest uppercase font-bold"
+    <section
+      ref={sectionRef}
+      id="trevor-counter-section"
+      className="relative w-full overflow-hidden select-none"
+      style={
+        {
+          backgroundColor: '#1d2440',
+          paddingTop: 'clamp(5rem, 9vw, 9rem)',
+          paddingBottom: 'clamp(5rem, 9vw, 9rem)',
+          position: 'relative',
+          zIndex: 20,
+          transform: 'translateZ(0)',
+          '--progress': scrollProgress,
+        } as React.CSSProperties
+      }
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative flex flex-col items-center justify-center">
+        {/* Main Relative Display Container for Digits and Floating Cards */}
+        <div
+          className="relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto"
+          style={{ minHeight: 'clamp(380px, 46vw, 560px)' }}
+        >
+          {/* 1. CARD 4: Top-Left (Sacred Teacher Dialogue, tilted clockwise) */}
+          <div
+            className="absolute z-10 pointer-events-auto transition-transform duration-300 hover:scale-105"
+            style={{
+              top: '2%',
+              left: 'clamp(-10px, 4vw, 40px)',
+              width: 'clamp(110px, 12.5vw, 175px)',
+              aspectRatio: '252 / 260',
+              transform: `translateY(calc(-20% * ${scrollProgress})) rotate(calc(${scrollProgress} * 10deg - 3deg))`,
+              transformOrigin: 'center center',
+            }}
           >
-            <Globe className="w-3.5 h-3.5 text-[#D96B27]" />
-            <span>Global Footprint of Light</span>
-          </motion.div>
+            <div className="w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-[#1d2440] border border-white/10 group cursor-pointer">
+              <img
+                src="/images/gkg_profile.webp"
+                alt="Sacred Dialogue"
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+              />
+            </div>
+          </div>
 
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#2E1F14] tracking-tight"
+          {/* 2. CARD 2: Bottom-Left (with authentic Bottom-Left Procedural Peeled Corner) */}
+          <div
+            className="absolute z-20 pointer-events-auto transition-transform duration-300 hover:scale-105"
+            style={{
+              top: '40%',
+              left: 'clamp(10px, 8vw, 110px)',
+              width: 'clamp(160px, 19vw, 275px)',
+              aspectRatio: '310 / 310',
+              transform: `translateY(calc(8% * ${scrollProgress})) rotate(calc(${scrollProgress} * -12deg + 4deg))`,
+              transformOrigin: 'center center',
+            }}
           >
-            Measurable Spiritual Impact
-          </motion.h2>
-
-          <p className="font-cursive text-2xl sm:text-3xl text-[#C85A17] pt-1">
-            Illuminating Lives with Sacred Wisdom & Compassion
-          </p>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-base sm:text-lg text-stone-800 font-medium leading-relaxed"
-          >
-            Every volume distributed, every meal cooked, and every sanctuary opened represents a beacon of hope for humanity.
-          </motion.p>
-        </div>
-
-        {/* Counters Grid with 3D Flip Card Effect */}
-        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {IMPACT_STATS.map((stat, idx) => {
-            const IconComponent = getStatIcon(stat.icon);
-            return (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: idx * 0.12 }}
-                className="impact-flip-card cursor-pointer"
+            <div className="w-full h-full relative cursor-pointer group">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 600 600"
+                className="w-full h-full block filter drop-shadow-[0_16px_30px_rgba(0,0,0,0.5)]"
+                shapeRendering="geometricPrecision"
               >
-                <div className="impact-flip-card-inner">
-                  {/* FRONT FACE */}
-                  <div className="impact-flip-card-front space-y-4">
-                    <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFF2E5] border border-[#E17726]/30 flex items-center justify-center text-[#E17726] shadow-sm">
-                      <IconComponent className="w-7 h-7" />
-                    </div>
+                <defs>
+                  <linearGradient id="cp-curl-grad-bl" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                    <stop offset="65%" stopColor="#e3e5ec" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#b4b8c6" stopOpacity="0.8" />
+                  </linearGradient>
+                  <filter id="cp-blur-bl" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="8" />
+                  </filter>
+                  <clipPath id="cp-bl-clip">
+                    <path d="M25,0 L575,0 A25,25 0 0,1 600,25 L600,575 A25,25 0 0,1 575,600 L135,600 A35,35 0 0,0 110,590 L10,490 A35,35 0 0,0 0,465 L0,25 A25,25 0 0,1 25,0 Z" />
+                  </clipPath>
+                  <clipPath id="cp-bl-shadowclip">
+                    <path d="M25,0 L575,0 A25,25 0 0,1 600,25 L600,575 A25,25 0 0,1 575,600 L135,600 A35,35 0 0,0 110,590 L10,490 A35,35 0 0,0 0,465 L0,25 A25,25 0 0,1 25,0 Z" />
+                  </clipPath>
+                </defs>
 
-                    <div className="space-y-1.5">
-                      <p className="font-cinzel text-3xl sm:text-4xl font-bold text-[#2E1F14]">
-                        {formatNumber(stat.value)}{stat.suffix}
-                      </p>
-                      <p className="text-xs font-bold text-[#E17726] uppercase tracking-wider">
-                        {stat.label}
-                      </p>
-                    </div>
+                {/* Base Card Frame */}
+                <path
+                  d="M25,0 L575,0 A25,25 0 0,1 600,25 L600,575 A25,25 0 0,1 575,600 L135,600 A35,35 0 0,0 110,590 L10,490 A35,35 0 0,0 0,465 L0,25 A25,25 0 0,1 25,0 Z"
+                  fill="#1d2440"
+                />
 
-                    <div className="pt-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 text-[11px] font-semibold text-stone-500 border border-stone-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E17726] animate-pulse" />
-                        Hover to flip
-                      </span>
-                    </div>
-                  </div>
+                {/* Clipped Spiritual Image */}
+                <image
+                  href="/images/jivadaya_compassion_1785915877374.jpg"
+                  x="0"
+                  y="0"
+                  width="600"
+                  height="600"
+                  preserveAspectRatio="xMidYMid slice"
+                  clipPath="url(#cp-bl-clip)"
+                  className="group-hover:scale-105 transition-transform duration-700 ease-out origin-center"
+                />
 
-                  {/* BACK FACE */}
-                  <div className="impact-flip-card-back space-y-4">
-                    <div className="w-12 h-12 mx-auto rounded-2xl bg-white/90 border border-[#E17726]/35 flex items-center justify-center text-[#E17726] shadow-xs">
-                      <IconComponent className="w-6 h-6" />
-                    </div>
+                {/* Soft Contact Shadow Behind Curl */}
+                <path
+                  d="M10,490 L110,590 L110,505 A25,25 0 0,0 85,490 Z"
+                  fill="rgba(0,0,0,0.3)"
+                  filter="url(#cp-blur-bl)"
+                  clipPath="url(#cp-bl-shadowclip)"
+                />
 
-                    <div className="space-y-1">
-                      <p className="font-serif text-sm font-bold text-[#C85A17] uppercase tracking-wider">
-                        {stat.label}
-                      </p>
-                      <p className="font-cinzel text-2xl sm:text-3xl font-extrabold text-[#2E1F14]">
-                        {formatNumber(stat.value)}{stat.suffix}
-                      </p>
-                    </div>
+                {/* 3D Curled Corner Flap */}
+                <path
+                  d="M0,465 A35,35 0 0,0 10,490 L110,590 A35,35 0 0,0 135,600 A35,35 0 0,1 100,565 L100,515 A25,25 0 0,0 75,490 L25,490 A35,35 0 0,1 0,465"
+                  fill="url(#cp-curl-grad-bl)"
+                  stroke="rgba(255,255,255,0.45)"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
 
-                    <p className="text-xs sm:text-sm text-[#5C4533] leading-relaxed font-medium">
-                      {stat.description}
-                    </p>
+          {/* 3. GIANT "120" CENTER DISPLAY NUMBER WITH ODOMETER ROLLING DIGIT ENTRANCE */}
+          <div
+            className="flex items-center justify-center font-bold text-[#ff8ea2] tracking-tighter leading-none select-none z-10"
+            style={{
+              fontFamily: '"Gellix", "Die Grotesk C", "Die Grotesk D", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              fontSize: 'clamp(8rem, 21vw, 19.5rem)',
+              lineHeight: 0.82,
+              letterSpacing: '-0.045em',
+              fontWeight: 700,
+              textShadow: '0 10px 40px rgba(0,0,0,0.25)',
+            }}
+          >
+            {/* Digit 1 */}
+            <span className="inline-block overflow-hidden relative" style={{ height: '0.88em' }}>
+              <span
+                className="inline-block transition-transform duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  transform: hasAnimated ? 'translateY(0%)' : 'translateY(105%)',
+                  transitionDelay: '100ms',
+                }}
+              >
+                1
+              </span>
+            </span>
 
-                    <div className="pt-2">
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/90 border border-[#E17726]/35 text-[11px] font-semibold text-[#C85A17] shadow-2xs">
-                        ✨ Verified Global Seva
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
+            {/* Digit 2 */}
+            <span className="inline-block overflow-hidden relative" style={{ height: '0.88em' }}>
+              <span
+                className="inline-block transition-transform duration-[1500ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  transform: hasAnimated ? 'translateY(0%)' : 'translateY(105%)',
+                  transitionDelay: '220ms',
+                }}
+              >
+                2
+              </span>
+            </span>
+
+            {/* Digit 0 */}
+            <span className="inline-block overflow-hidden relative" style={{ height: '0.88em' }}>
+              <span
+                className="inline-block transition-transform duration-[1600ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  transform: hasAnimated ? 'translateY(0%)' : 'translateY(105%)',
+                  transitionDelay: '340ms',
+                }}
+              >
+                0
+              </span>
+            </span>
+          </div>
+
+          {/* 4. CARD 1: Top-Right (with authentic Top-Right Procedural Peeled Corner) */}
+          <div
+            className="absolute z-15 pointer-events-auto transition-transform duration-300 hover:scale-105"
+            style={{
+              top: '0%',
+              right: 'clamp(20px, 12vw, 150px)',
+              width: 'clamp(150px, 18.5vw, 270px)',
+              aspectRatio: '310 / 316',
+              transform: `translateY(calc(16% * ${scrollProgress})) rotate(calc(${scrollProgress} * 15deg - 5deg))`,
+              transformOrigin: 'center center',
+            }}
+          >
+            <div className="w-full h-full relative cursor-pointer group">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 600 611.6"
+                className="w-full h-full block filter drop-shadow-[0_16px_30px_rgba(0,0,0,0.5)]"
+                shapeRendering="geometricPrecision"
+              >
+                <defs>
+                  <linearGradient id="cp-curl-grad-tr" x1="1" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                    <stop offset="65%" stopColor="#e3e5ec" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="#b4b8c6" stopOpacity="0.8" />
+                  </linearGradient>
+                  <filter id="cp-blur-tr" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="8" />
+                  </filter>
+                  <clipPath id="cp-tr-clip">
+                    <path d="M25,0 L465,0 A35,35 0 0,1 490,10 L590,110 A35,35 0 0,1 600,135 L600,586.6 A25,25 0 0,1 575,611.6 L25,611.6 A25,25 0 0,1 0,586.6 L0,25 A25,25 0 0,1 25,0 Z" />
+                  </clipPath>
+                  <clipPath id="cp-tr-shadowclip">
+                    <path d="M25,0 L465,0 A35,35 0 0,1 490,10 L590,110 A35,35 0 0,1 600,135 L600,586.6 A25,25 0 0,1 575,611.6 L25,611.6 A25,25 0 0,1 0,586.6 L0,25 A25,25 0 0,1 25,0 Z" />
+                  </clipPath>
+                </defs>
+
+                {/* Base Card Frame */}
+                <path
+                  d="M25,0 L465,0 A35,35 0 0,1 490,10 L590,110 A35,35 0 0,1 600,135 L600,586.6 A25,25 0 0,1 575,611.6 L25,611.6 A25,25 0 0,1 0,586.6 L0,25 A25,25 0 0,1 25,0 Z"
+                  fill="#1d2440"
+                />
+
+                {/* Clipped Spiritual Image */}
+                <image
+                  href="/images/book_distribution_devotees.jpg"
+                  x="0"
+                  y="0"
+                  width="600"
+                  height="611.6"
+                  preserveAspectRatio="xMidYMid slice"
+                  clipPath="url(#cp-tr-clip)"
+                  className="group-hover:scale-105 transition-transform duration-700 ease-out origin-center"
+                />
+
+                {/* Soft Contact Shadow Behind Curl */}
+                <path
+                  d="M590,110 L490,10 L490,95 A25,25 0 0,0 515,110 Z"
+                  fill="rgba(0,0,0,0.3)"
+                  filter="url(#cp-blur-tr)"
+                  clipPath="url(#cp-tr-shadowclip)"
+                />
+
+                {/* 3D Curled Corner Flap */}
+                <path
+                  d="M600,135 A35,35 0 0,0 590,110 L490,10 A35,35 0 0,0 465,0 A35,35 0 0,1 500,35 L500,85 A25,25 0 0,0 525,110 L575,110 A35,35 0 0,1 600,135"
+                  fill="url(#cp-curl-grad-tr)"
+                  stroke="rgba(255,255,255,0.45)"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* 5. CARD 3: Bottom-Right (Youth Distribution Dialogue, tilted clockwise) */}
+          <div
+            className="absolute z-10 pointer-events-auto transition-transform duration-300 hover:scale-105"
+            style={{
+              bottom: '-2%',
+              right: 'clamp(-5px, 6vw, 60px)',
+              width: 'clamp(110px, 12.5vw, 175px)',
+              aspectRatio: '252 / 260',
+              transform: `translateY(calc(18% * ${scrollProgress})) rotate(calc(${scrollProgress} * 14deg - 4deg))`,
+              transformOrigin: 'center center',
+            }}
+          >
+            <div className="w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-[#1d2440] border border-white/10 group cursor-pointer">
+              <img
+                src="/images/city_dialogue_distribution_1785922406021.jpg"
+                alt="City Dialogue"
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* ========================================================= */}
-        {/* JIVADAYA E-LEARNING PORTAL SECTION (Replaces Regional Map) */}
-        {/* ========================================================= */}
-        <div className="mt-24 relative">
-          {/* Portal Header */}
-          <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-[#E17726]/10 text-[#E17726] text-xs font-cinzel tracking-widest uppercase font-bold">
-              <GraduationCap className="w-4 h-4 text-[#E17726]" />
-              <span>Jivadaya E-Learning Portal</span>
-              <Sparkles className="w-3.5 h-3.5 text-[#E17726]" />
-            </div>
-
-            <h3 className="text-3xl sm:text-4xl font-serif font-bold text-[#2E1F14] tracking-tight">
-              E-Learning Portal – Timeless Vedic Wisdom Online
-            </h3>
-
-            <p className="text-sm sm:text-base text-stone-600 font-normal max-w-2xl mx-auto leading-relaxed">
-              Explore structured online courses rooted in authentic Vedic teachings. Learn anywhere, anytime, with video lectures, study guides, interactive quizzes, and certified completions.
-            </p>
-
-            {/* Portal Features Banner */}
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium text-stone-700">
-              <div className="px-3.5 py-1.5 rounded-full bg-stone-100/80 border border-stone-200 flex items-center space-x-1.5">
-                <Video className="w-3.5 h-3.5 text-[#E17726]" />
-                <span>Structured Video Lessons</span>
-              </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-stone-100/80 border border-stone-200 flex items-center space-x-1.5">
-                <FileText className="w-3.5 h-3.5 text-[#E17726]" />
-                <span>Downloadable Notes</span>
-              </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-stone-100/80 border border-stone-200 flex items-center space-x-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-[#E17726]" />
-                <span>Interactive Quizzes</span>
-              </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-stone-100/80 border border-stone-200 flex items-center space-x-1.5">
-                <Award className="w-3.5 h-3.5 text-[#E17726]" />
-                <span>Completion Certificates</span>
-              </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-stone-100/80 border border-stone-200 flex items-center space-x-1.5">
-                <Laptop className="w-3.5 h-3.5 text-[#E17726]" />
-                <span>Cross-Device Access</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 2 E-Learning Portal Cards */}
-          <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* CARD 1: E-Learning Platform */}
-            <div className="bg-white rounded-2xl border-2 border-[#E17726]/25 shadow-lg overflow-hidden flex flex-col justify-between hover:border-[#E17726] hover:shadow-2xl transition-all duration-300 group">
-              <div>
-                {/* Cover Banner */}
-                <div className="relative h-52 sm:h-60 overflow-hidden bg-stone-900">
-                  <img
-                    src={CARD_1_DATA.image}
-                    alt={CARD_1_DATA.badge}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2E1F14]/90 via-[#2E1F14]/30 to-transparent" />
-
-                  <div className="absolute top-4 left-4">
-                    <span className="px-3.5 py-1.5 rounded-full bg-[#E17726] text-white text-[11px] font-bold tracking-widest uppercase shadow-md">
-                      {CARD_1_DATA.badge}
-                    </span>
-                  </div>
-
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white text-xs font-semibold">
-                    <div className="flex items-center space-x-1.5 bg-[#2E1F14]/80 px-3 py-1 rounded-full backdrop-blur-md border border-white/20">
-                      <GraduationCap className="w-3.5 h-3.5 text-[#E17726]" />
-                      <span>Online Portal</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5 bg-[#2E1F14]/80 px-3 py-1 rounded-full backdrop-blur-md border border-white/20">
-                      <Clock className="w-3.5 h-3.5 text-[#E17726]" />
-                      <span>Self-Paced</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card Main Body */}
-                <div className="p-6 sm:p-8 space-y-4">
-                  <h4 className="text-xl sm:text-2xl font-serif font-bold text-[#2E1F14] group-hover:text-[#E17726] transition-colors leading-snug">
-                    {CARD_1_DATA.title}
-                  </h4>
-
-                  <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-normal">
-                    {CARD_1_DATA.description}
-                  </p>
-
-                  <div className="space-y-2.5 pt-3 border-t border-stone-100">
-                    {CARD_1_DATA.highlights.map((item, idx) => (
-                      <div key={idx} className="flex items-start space-x-2.5 text-xs font-medium text-stone-800">
-                        <CheckCircle2 className="w-4 h-4 text-[#E17726] shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer Actions */}
-              <div className="p-6 sm:p-8 pt-0 bg-stone-50/50 border-t border-stone-100 flex items-center justify-between gap-4 mt-4">
-                <span className="text-xs font-bold text-stone-600">
-                  Jivadaya E-Learning
-                </span>
-
-                <button
-                  onClick={handleEnrollCard1}
-                  className={`px-6 py-2.5 rounded-full text-xs font-bold shadow-md transition-all flex items-center justify-center space-x-2 ${
-                    isEnrolledCard1
-                      ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                      : 'bg-gradient-to-r from-[#E17726] to-[#2E1F14] text-white hover:shadow-lg hover:scale-105'
-                  }`}
-                >
-                  {isEnrolledCard1 ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Enrolled</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Start Learning Today</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* CARD 2: Features List */}
-            <div className="bg-white rounded-2xl border-2 border-[#E17726]/25 shadow-lg overflow-hidden flex flex-col justify-between hover:border-[#E17726] hover:shadow-2xl transition-all duration-300 group">
-              <div>
-                {/* Header Banner */}
-                <div className="p-6 sm:p-8 bg-gradient-to-r from-[#2E1F14] via-[#3D291B] to-[#2E1F14] text-white relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-[#E17726]/20 rounded-full blur-2xl" />
-                  <span className="px-3.5 py-1.5 rounded-full bg-[#E17726] text-white text-[10px] font-bold tracking-widest uppercase shadow-md inline-block mb-3">
-                    E-Learning Portal Features
-                  </span>
-                  <h4 className="text-xl sm:text-2xl font-serif font-bold text-amber-100">
-                    Comprehensive Learning Resources
-                  </h4>
-                  <p className="text-xs text-stone-300 mt-1">
-                    Everything you need for a complete spiritual educational experience.
-                  </p>
-                </div>
-
-                {/* 5 Features List */}
-                <div className="p-6 sm:p-8 space-y-4">
-                  {CARD_2_FEATURES.map((feat, idx) => {
-                    const IconComp = feat.icon;
-                    return (
-                      <div
-                        key={idx}
-                        className="p-3.5 rounded-xl bg-[#FFF9F3] border border-[#E17726]/20 hover:border-[#E17726] hover:bg-[#FFF2E5] transition-all flex items-start space-x-3.5 group/feat"
-                      >
-                        <div className="w-9 h-9 rounded-lg bg-[#E17726]/15 text-[#E17726] group-hover/feat:bg-[#E17726] group-hover/feat:text-white transition-colors flex items-center justify-center shrink-0 mt-0.5">
-                          <IconComp className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h5 className="text-sm font-bold text-[#2E1F14] group-hover/feat:text-[#E17726] transition-colors">
-                            {feat.title}
-                          </h5>
-                          <p className="text-xs text-stone-600 mt-0.5 leading-relaxed font-normal">
-                            {feat.description}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Footer Actions */}
-              <div className="p-6 sm:p-8 pt-0 bg-stone-50/50 border-t border-stone-100 flex items-center justify-between gap-4 mt-2">
-                <span className="text-xs font-bold text-stone-600">
-                  Cross-Device & Certified
-                </span>
-
-                <button
-                  onClick={handleEnrollCard2}
-                  className={`px-6 py-2.5 rounded-full text-xs font-bold shadow-md transition-all flex items-center justify-center space-x-2 ${
-                    isEnrolledCard2
-                      ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                      : 'bg-gradient-to-r from-[#E17726] to-[#2E1F14] text-white hover:shadow-lg hover:scale-105'
-                  }`}
-                >
-                  {isEnrolledCard2 ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Registered</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Access Portal Features</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+        {/* Subtitle: "Episodes and counting" in Bold White Gellix */}
+        <div className="mt-4 sm:mt-6 md:mt-8 text-center z-20">
+          <h3
+            className="text-white font-bold tracking-tight text-center"
+            style={{
+              fontFamily: '"Gellix", "Die Grotesk C", "Die Grotesk D", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              fontSize: 'clamp(1.75rem, 3.8vw, 3.25rem)',
+              lineHeight: 1.15,
+              letterSpacing: '-0.025em',
+              fontWeight: 700,
+            }}
+          >
+            Episodes and counting
+          </h3>
         </div>
       </div>
-
-      {/* Success Enrollment Notification Toast */}
-      <AnimatePresence>
-        {showSuccessToast && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            className="fixed bottom-6 right-6 z-50 max-w-md bg-[#2E1F14] text-white p-4 rounded-2xl border-2 border-[#E17726] shadow-2xl flex items-center space-x-3"
-          >
-            <div className="w-10 h-10 rounded-full bg-[#E17726] text-white flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold text-amber-300">Enrollment Successful!</p>
-              <p className="text-xs text-stone-200 mt-0.5">{showSuccessToast}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 };
-

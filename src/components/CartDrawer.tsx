@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CartItem } from '../types';
-import { X, ShoppingBag, Trash2, Plus, Minus, Gift, CheckCircle2, ShieldCheck, Check, BookmarkCheck, CheckSquare, Square } from 'lucide-react';
-import { formatCurrency } from '../utils/formatters';
+import { X, ShoppingBag, Trash2, Plus, Minus, Gift, CheckCircle2, ShieldCheck, Check, ArrowRight } from 'lucide-react';
+import { formatUsd } from '../utils/formatters';
 import { playPageTurnSound, playSingingBowlSound, playCartChimeSound } from '../utils/sound';
 import { cartAnimationManager } from '../utils/cartAnimationManager';
 
@@ -18,6 +18,7 @@ interface CartDrawerProps {
   onChangeCurrency: (curr: string) => void;
   onClearCart: () => void;
   onNavigateToCheckout?: () => void;
+  onBrowse?: () => void;
   highlightedBookId?: string | null;
 }
 
@@ -33,6 +34,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onChangeCurrency,
   onClearCart,
   onNavigateToCheckout,
+  onBrowse,
   highlightedBookId,
 }) => {
   const [checkoutStep, setCheckoutStep] = useState<'cart' | 'shipping' | 'confirmed'>('cart');
@@ -119,88 +121,101 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="w-full max-w-md bg-[#fdfbf7] text-stone-900 h-full shadow-2xl flex flex-col justify-between border-l border-amber-300"
+          className="w-full max-w-md bg-[#faf7f2] text-stone-900 h-full shadow-2xl flex flex-col border-l border-stone-200"
         >
           {/* Drawer Header */}
-          <div className="p-5 sm:p-6 bg-stone-900 text-amber-100 flex items-center justify-between border-b border-amber-900/30">
-            <div className="flex items-center space-x-2.5">
+          <div className="relative px-5 sm:px-6 py-5 bg-gradient-to-b from-white to-[#fdf6ea] text-stone-900 flex items-center justify-between flex-shrink-0 border-b border-stone-200/80">
+            <div className="flex items-center gap-3.5">
               <div
                 id="cart-drawer-header-circle"
-                className={`w-9 h-9 rounded-full flex items-center justify-center relative transition-all duration-500 ${
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center relative transition-all duration-500 ${
                   isCircleGlowing
                     ? 'bg-gradient-to-tr from-[#E17726] via-amber-400 to-yellow-300 border-2 border-yellow-200 text-stone-950 scale-125 shadow-[0_0_24px_rgba(245,158,11,0.9)] ring-4 ring-amber-400/50'
-                    : 'bg-amber-500/20 border border-amber-400/40 text-amber-400 scale-100'
+                    : 'bg-gradient-to-br from-[#E17726] to-amber-600 text-white shadow-lg shadow-orange-500/30 scale-100'
                 }`}
               >
-                <ShoppingBag className={`w-4 h-4 transition-transform duration-300 ${isCircleGlowing ? 'scale-110 stroke-[2.5]' : ''}`} />
+                <ShoppingBag className={`w-5 h-5 transition-transform duration-300 ${isCircleGlowing ? 'scale-110 stroke-[2.5]' : ''}`} />
                 {isCircleGlowing && (
-                  <span className="absolute -inset-1 rounded-full animate-ping bg-amber-400/40 pointer-events-none" />
+                  <span className="absolute -inset-1 rounded-2xl animate-ping bg-amber-400/40 pointer-events-none" />
                 )}
               </div>
               <div>
-                <span className="font-cinzel text-xs tracking-widest uppercase font-bold text-amber-200 block">
-                  Sacred Book Cart
-                </span>
-                <span className="text-[11px] text-stone-400 font-sans">
-                  {selectedItems.length} of {cartItems.length} items checked for order
-                </span>
+                <h2 className="font-serif text-xl font-bold text-stone-900 leading-tight tracking-tight">Your Cart</h2>
+                <p className="text-xs text-stone-500 font-sans mt-0.5">
+                  {cartItems.length === 0
+                    ? 'No books added yet'
+                    : `${totalItemCount} ${totalItemCount === 1 ? 'book' : 'books'} · ${selectedItems.length} of ${cartItems.length} selected`}
+                </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-full text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition-colors cursor-pointer"
+              className="w-9 h-9 flex items-center justify-center rounded-full text-stone-500 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 transition-colors cursor-pointer"
               title="Close cart"
+              aria-label="Close cart"
             >
               <X className="w-5 h-5" />
             </button>
+            <span className="absolute left-5 right-5 sm:left-6 sm:right-6 bottom-[-1px] h-[2px] rounded-full bg-gradient-to-r from-[#E17726]/0 via-[#E17726]/70 to-[#E17726]/0" />
           </div>
 
           {/* Drawer Body */}
-          <div ref={scrollContainerRef} className="p-5 sm:p-6 flex-1 overflow-y-auto space-y-4 scroll-smooth">
-            {/* Currency Indicator */}
-            <div className="flex items-center justify-between pb-2 border-b border-stone-200 text-xs">
-              <span className="text-stone-600 font-medium">Pricing Currency:</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100/80 border border-amber-300/80 text-xs font-bold text-amber-900">
-                INR (₹) Indian Rupees
-              </span>
-            </div>
-
+          <div ref={scrollContainerRef} data-lenis-prevent className="px-4 sm:px-5 py-5 flex-1 overflow-y-auto overscroll-contain space-y-4 scroll-smooth">
             {checkoutStep === 'cart' && (
               <>
                 {cartItems.length === 0 ? (
-                  <div className="text-center py-16 space-y-3 text-stone-500">
-                    <ShoppingBag className="w-12 h-12 text-amber-300 mx-auto opacity-50" />
-                    <p className="font-serif italic text-base">Your sacred cart is empty.</p>
-                    <p className="text-xs">Explore our bookstore to add literature.</p>
+                  <div className="h-full min-h-[60vh] flex flex-col items-center justify-center text-center px-6">
+                    <div className="relative mb-7">
+                      <div className="absolute inset-0 rounded-full bg-amber-300/30 blur-2xl" />
+                      <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-white to-amber-50 border border-amber-200/70 shadow-[0_18px_40px_-12px_rgba(225,119,38,0.35)] flex items-center justify-center">
+                        <ShoppingBag className="w-12 h-12 text-[#E17726]" strokeWidth={1.5} />
+                      </div>
+                    </div>
+                    <h3 className="font-serif text-2xl font-bold text-stone-900">Your cart is empty</h3>
+                    <p className="mt-2 text-sm text-stone-500 leading-relaxed max-w-[260px]">
+                      Books you add will wait for you here. Start exploring the sacred literature.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPageTurnSound();
+                        if (onBrowse) onBrowse();
+                        else onClose();
+                      }}
+                      className="mt-7 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-[#E17726] to-orange-600 text-white text-xs font-bold tracking-[0.12em] uppercase shadow-lg shadow-orange-500/30 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
+                    >
+                      Browse the bookstore
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {/* Top Select All / Deselect All Controls */}
-                    <div className="flex items-center justify-between bg-amber-50/70 border border-amber-200/80 rounded-xl px-3.5 py-2 text-xs text-stone-700">
+                  <div className="space-y-3.5">
+                    {/* Select All / Deselect All Controls */}
+                    <div className="flex items-center justify-between px-1 text-xs text-stone-600">
                       <button
                         type="button"
                         onClick={handleSelectAllToggle}
-                        className="flex items-center space-x-2 font-bold text-stone-900 hover:text-[#E17726] transition-colors cursor-pointer"
+                        className="flex items-center gap-2 font-semibold text-stone-800 hover:text-[#E17726] transition-colors cursor-pointer"
                       >
                         <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
+                          className={`w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-all ${
                             allSelected
                               ? 'bg-[#E17726] border-[#E17726] text-white shadow-xs'
-                              : 'bg-white border-stone-400 text-transparent'
+                              : 'bg-white border-stone-300 text-transparent'
                           }`}
                         >
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
-                        <span>{allSelected ? 'Deselect All' : 'Select All Items'}</span>
+                        <span>{allSelected ? 'Deselect all' : 'Select all'}</span>
                       </button>
 
-                      <span className="text-[11px] font-medium text-amber-900">
-                        {selectedItems.length} selected ({selectedItemCount} units)
+                      <span className="text-[11px] font-medium text-stone-500">
+                        {selectedItems.length} selected · {selectedItemCount} {selectedItemCount === 1 ? 'copy' : 'copies'}
                       </span>
                     </div>
 
-                    {/* Cart Items List with Corner Checkbox */}
-                    <div className="space-y-3 pt-1">
+                    {/* Cart Items List */}
+                    <div className="space-y-3">
                       {cartItems.map((item) => {
                         const isChecked = item.selected !== false;
                         const isOnlyOne = item.quantity === 1;
@@ -211,119 +226,109 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             key={item.book.id}
                             id={`cart-item-${item.book.id}`}
                             layout
-                            className={`relative p-3.5 rounded-2xl border transition-all duration-1000 ease-out ${
+                            className={`relative flex gap-3.5 p-3.5 rounded-2xl border bg-white transition-all duration-700 ease-out ${
                               isHighlighted
-                                ? 'bg-amber-100/90 border-[#E17726] shadow-lg ring-2 ring-[#E17726]/60 scale-[1.02]'
+                                ? 'border-[#E17726] shadow-[0_10px_30px_-8px_rgba(225,119,38,0.45)] ring-2 ring-[#E17726]/50 scale-[1.02]'
                                 : isChecked
-                                ? 'bg-white border-amber-200 shadow-sm ring-1 ring-amber-300/30'
-                                : 'bg-stone-50/80 border-stone-200 opacity-75 hover:opacity-100'
+                                ? 'border-stone-200 shadow-[0_6px_20px_-10px_rgba(60,40,20,0.25)]'
+                                : 'border-stone-200/80 opacity-70 hover:opacity-100'
                             }`}
                           >
-                            {/* CORNER SELECTION CHECKBOX (Top-Left Corner) */}
-                            {/* Single Unified Row: [ Checkbox ] [ Thumbnail + Details ] [ Quantity Controls + Delete ] */}
-                            <div className="flex items-center justify-between space-x-3">
-                              {/* Left Checkbox (no text) */}
+                            {/* Cover with selection checkbox */}
+                            <div className="relative flex-shrink-0">
                               <div
-                                className="cursor-pointer flex-shrink-0"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  playPageTurnSound();
-                                  if (onToggleSelectItem) {
-                                    onToggleSelectItem(item.book.id);
-                                  }
-                                }}
+                                className="w-[76px] h-[104px] rounded-xl overflow-hidden border border-stone-200 shadow-md"
+                                style={item.book.coverImage ? undefined : { background: item.book.coverColor || '#3b2a1c' }}
                               >
-                                <div
-                                  className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
-                                    isChecked
-                                      ? 'bg-[#E17726] border-[#E17726] text-white shadow-xs scale-100'
-                                      : 'bg-white border-stone-300 hover:border-[#E17726] text-transparent'
-                                  }`}
-                                  title={isChecked ? 'Uncheck to exclude from checkout' : 'Check to select for checkout'}
-                                >
-                                  <Check
-                                    className={`w-3.5 h-3.5 stroke-[3] transition-transform ${
-                                      isChecked ? 'scale-100' : 'scale-0'
-                                    }`}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Book Cover Thumbnail & Details */}
-                              <div className="flex items-center space-x-2.5 flex-1 min-w-0">
                                 {item.book.coverImage && (
-                                  <div className="w-11 h-14 rounded-md overflow-hidden bg-stone-900 border border-stone-200 flex-shrink-0">
-                                    <img
-                                      src={item.book.coverImage}
-                                      alt={item.book.title}
-                                      referrerPolicy="no-referrer"
-                                      className="w-full h-full object-cover"
-                                    />
-                                  </div>
+                                  <img
+                                    src={item.book.coverImage}
+                                    alt={item.book.title}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover"
+                                  />
                                 )}
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-della text-xs sm:text-sm font-bold text-stone-900 leading-snug truncate">
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playPageTurnSound();
+                                  if (onToggleSelectItem) onToggleSelectItem(item.book.id);
+                                }}
+                                className={`absolute -top-2 -left-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer shadow-md ${
+                                  isChecked ? 'bg-[#E17726] border-white text-white' : 'bg-white border-stone-300 text-transparent hover:border-[#E17726]'
+                                }`}
+                                title={isChecked ? 'Included in this order. Click to leave out.' : 'Left out of this order. Click to include.'}
+                                aria-label={isChecked ? 'Remove from order' : 'Include in order'}
+                              >
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              </button>
+                            </div>
+
+                            {/* Details */}
+                            <div className="flex-1 min-w-0 flex flex-col justify-between">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <h4 className="text-[13px] sm:text-sm font-semibold text-stone-900 leading-snug line-clamp-2">
                                     {item.book.title}
                                   </h4>
-                                  <div className="flex items-center space-x-2 text-[11px] font-semibold text-amber-900 font-outfit tabular-nums">
-                                    <span>{formatCurrency(item.book.price, currency)} each</span>
-                                  </div>
-
-                                  {item.dedicationName && (
-                                    <p className="text-[10px] text-stone-500 italic flex items-center space-x-1 truncate mt-0.5">
-                                      <Gift className="w-3 h-3 text-amber-700 flex-shrink-0" />
-                                      <span className="truncate">"{item.dedicationName}"</span>
-                                    </p>
-                                  )}
+                                  <p className="text-[11px] text-stone-500 mt-0.5 truncate">{item.book.author}</p>
                                 </div>
-                              </div>
-
-                              {/* Right Actions: Quantity Controls + Delete Button (no text) */}
-                              <div className="flex items-center space-x-2 flex-shrink-0">
-                                {/* Quantity controls */}
-                                <div className="flex items-center border border-stone-300 rounded-full bg-stone-50 px-1 py-0.5 flex-shrink-0 shadow-2xs font-outfit">
-                                  {isOnlyOne ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => onRemoveItem(item.book.id)}
-                                      className="p-1 text-rose-600 hover:text-rose-700 rounded-full hover:bg-rose-50 transition-colors cursor-pointer"
-                                      title="Remove item"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => onUpdateQuantity(item.book.id, -1)}
-                                      className="p-1 text-stone-600 hover:text-stone-900 rounded-full hover:bg-stone-200 transition-colors cursor-pointer"
-                                      title="Decrease quantity"
-                                    >
-                                      <Minus className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                  <span className="px-2 text-xs font-bold text-stone-900 tabular-nums">{item.quantity}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => onUpdateQuantity(item.book.id, 1)}
-                                    className="p-1 text-stone-600 hover:text-stone-900 rounded-full hover:bg-stone-200 transition-colors cursor-pointer"
-                                    title="Add more quantity"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                  </button>
-                                </div>
-
-                                {/* Delete Button on Far Right Corner */}
                                 <button
                                   type="button"
                                   onClick={() => {
                                     playPageTurnSound();
                                     onRemoveItem(item.book.id);
                                   }}
-                                  className="text-stone-400 hover:text-rose-600 p-1.5 rounded-full hover:bg-rose-50 transition-colors cursor-pointer flex-shrink-0"
+                                  className="text-stone-300 hover:text-rose-600 p-1 -mr-1 -mt-1 rounded-full hover:bg-rose-50 transition-colors cursor-pointer flex-shrink-0"
                                   title="Remove from cart"
+                                  aria-label="Remove from cart"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
+                              </div>
+
+                              {item.dedicationName && (
+                                <p className="text-[10px] text-stone-500 italic flex items-center gap-1 truncate mt-1">
+                                  <Gift className="w-3 h-3 text-amber-700 flex-shrink-0" />
+                                  <span className="truncate">"{item.dedicationName}"</span>
+                                </p>
+                              )}
+
+                              <div className="flex items-end justify-between gap-2 mt-2">
+                                {/* Quantity stepper */}
+                                <div className="flex items-center rounded-full bg-stone-100 p-0.5 font-outfit">
+                                  <button
+                                    type="button"
+                                    disabled={isOnlyOne}
+                                    onClick={() => onUpdateQuantity(item.book.id, -1)}
+                                    className="w-7 h-7 flex items-center justify-center rounded-full text-stone-600 hover:bg-white hover:shadow-sm disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:shadow-none transition-all cursor-pointer disabled:cursor-not-allowed"
+                                    title="Decrease quantity"
+                                    aria-label="Decrease quantity"
+                                  >
+                                    <Minus className="w-3.5 h-3.5" />
+                                  </button>
+                                  <span className="w-7 text-center text-xs font-bold text-stone-900 tabular-nums">{item.quantity}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => onUpdateQuantity(item.book.id, 1)}
+                                    className="w-7 h-7 flex items-center justify-center rounded-full text-stone-600 hover:bg-white hover:shadow-sm transition-all cursor-pointer"
+                                    title="Add one more"
+                                    aria-label="Add one more"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+
+                                {/* Price */}
+                                <div className="text-right leading-tight">
+                                  <div className="text-sm font-bold text-stone-900 tabular-nums">
+                                    {formatUsd(item.book.price * item.quantity)}
+                                  </div>
+                                  {item.quantity > 1 && (
+                                    <div className="text-[10px] text-stone-400 tabular-nums">{formatUsd(item.book.price)} each</div>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </motion.div>
@@ -375,7 +380,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   disabled={selectedItems.length === 0}
                   className="w-full py-3.5 rounded-full bg-amber-800 text-amber-100 font-bold text-xs tracking-wider hover:bg-amber-900 disabled:opacity-50 transition-colors shadow-lg"
                 >
-                  PLACE ORDER ({formatCurrency(selectedSubtotal, currency)})
+                  PLACE ORDER ({formatUsd(selectedSubtotal)})
                 </button>
               </form>
             )}
@@ -401,15 +406,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
           {/* Drawer Footer */}
           {checkoutStep === 'cart' && cartItems.length > 0 && (
-            <div className="p-5 sm:p-6 bg-stone-100 border-t border-stone-200 space-y-3">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-sm font-bold text-stone-900 font-serif">
-                  <span>Selected Subtotal:</span>
-                  <span className="text-[#E17726]">{formatCurrency(selectedSubtotal, currency)}</span>
+            <div className="flex-shrink-0 px-5 sm:px-6 pt-4 pb-5 bg-white border-t border-stone-200 shadow-[0_-12px_30px_-18px_rgba(60,40,20,0.35)] space-y-3.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[13px] text-stone-600">
+                  <span>Subtotal ({selectedItemCount} {selectedItemCount === 1 ? 'item' : 'items'})</span>
+                  <span className="font-semibold text-stone-800 tabular-nums">{formatUsd(selectedSubtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[13px] text-stone-600">
+                  <span>Delivery</span>
+                  <span className="text-stone-500">Calculated at checkout</span>
+                </div>
+                <div className="flex items-end justify-between pt-2.5 mt-1 border-t border-dashed border-stone-200">
+                  <span className="text-xs font-bold uppercase tracking-[0.12em] text-stone-500">Total</span>
+                  <span className="text-2xl font-bold text-stone-900 tabular-nums leading-none">{formatUsd(selectedSubtotal)}</span>
                 </div>
                 {unselectedItems.length > 0 && (
-                  <p className="text-[11px] text-stone-500 italic">
-                    {unselectedItems.length} item(s) saved in cart (unselected)
+                  <p className="text-[11px] text-stone-400">
+                    {unselectedItems.length} {unselectedItems.length === 1 ? 'book is' : 'books are'} saved in your cart and left out of this order.
                   </p>
                 )}
               </div>
@@ -418,19 +431,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleGoToCheckoutPage}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#E17726] via-amber-600 to-orange-700 text-white font-bold text-xs tracking-wider hover:brightness-105 transition-all shadow-md cursor-pointer flex items-center justify-center space-x-2"
+                  className="group w-full py-4 rounded-2xl bg-gradient-to-r from-[#E17726] via-amber-600 to-orange-600 text-white font-bold text-[13px] tracking-[0.12em] uppercase shadow-lg shadow-orange-500/30 hover:shadow-xl hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer flex items-center justify-center gap-2.5"
                 >
-                  <span>CHECK OUT NOW ({selectedItemCount} items • {formatCurrency(selectedSubtotal, currency)})</span>
+                  <span>Checkout</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleSelectAllToggle}
-                  className="w-full py-3.5 rounded-full bg-stone-800 text-amber-200 font-bold text-xs tracking-wider hover:bg-stone-900 transition-all shadow-md cursor-pointer flex items-center justify-center space-x-2"
+                  className="w-full py-4 rounded-2xl bg-stone-800 text-amber-100 font-bold text-[13px] tracking-[0.12em] uppercase hover:bg-stone-900 transition-all shadow-md cursor-pointer flex items-center justify-center"
                 >
-                  <span>SELECT ITEMS TO CHECKOUT ({cartItems.length} SAVED)</span>
+                  Select items to checkout
                 </button>
               )}
+
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-stone-400">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                100% tax-deductible charitable purchase receipt included
+              </p>
             </div>
           )}
         </motion.div>

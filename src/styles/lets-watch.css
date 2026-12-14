@@ -1,0 +1,239 @@
+/* "Let's watch" video-reveal section.
+   Rules ported 1:1 from the reference stylesheet (.section__video / .video__* / .intro__* / .content__headings),
+   scoped under .lw-* so nothing leaks into the rest of the page. */
+
+@font-face {
+  font-family: 'LW Phudu';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/lets-watch/fonts/phudu-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'LW Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/lets-watch/fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2');
+}
+
+/* Scroll track: 100vh + pin distance (0.9vh intro + 2 x 0.08vh gap + 1.6vh main = 2.66vh).
+   The reference pins with ScrollTrigger; here plain CSS sticky does the pinning (same approach as the other sections). */
+.lw-outer {
+  position: relative;
+  width: 100%;
+  height: calc(100vh * 4.125); /* 100vh + opening distance (2.083vh) + hold (1.042vh) */
+  background: #faf8f5;
+}
+
+@media (max-width: 767px) {
+  .lw-outer {
+    height: calc(100vh * 3.774); /* mobile: 100vh + 1.849vh opening + 0.925vh hold */
+  }
+}
+
+.lw-sticky {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+}
+
+.lw-section {
+  --lw-space-1: 0.25rem;
+  --lw-space-2: 0.5rem;
+  --lw-space-6: 2rem;
+  --lw-vp-min: 23.4375;
+  --lw-vp-max: 120;
+  --lw-layer-absolute: 1;
+  --lw-layer-content: 3;
+  --lw-font-heading: 'LW Phudu', Arial, sans-serif;
+  --lw-font-body: 'LW Be Vietnam Pro', Arial, sans-serif;
+  --lw-font-size-display: clamp(3rem, calc((3 - ((4 - 3) / (var(--lw-vp-max) - var(--lw-vp-min)) * var(--lw-vp-min))) * 1rem + ((4 - 3) / (var(--lw-vp-max) - var(--lw-vp-min))) * 100vw), 4rem);
+  --lw-font-size-body-lg: clamp(0.875rem, calc((0.875 - ((1 - 0.875) / (var(--lw-vp-max) - var(--lw-vp-min)) * var(--lw-vp-min))) * 1rem + ((1 - 0.875) / (var(--lw-vp-max) - var(--lw-vp-min))) * 100vw), 1rem);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  color: #09090a;
+  font-family: var(--lw-font-body);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 1470px) {
+  .lw-section {
+    --lw-font-size-display: clamp(2.5rem, calc((2.5 - ((3 - 2.5) / (var(--lw-vp-max) - var(--lw-vp-min)) * var(--lw-vp-min))) * 1rem + ((3 - 2.5) / (var(--lw-vp-max) - var(--lw-vp-min))) * 100vw), 3rem);
+  }
+}
+
+.lw-inner {
+  position: relative;
+}
+
+.lw-intro {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.lw-bg-wrapper {
+  max-width: 69rem;
+  width: 70%;
+  aspect-ratio: 3 / 2;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--lw-layer-absolute);
+}
+
+.lw-bg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lw-content {
+  position: relative;
+  z-index: var(--lw-layer-content);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lw-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lw-heading-origin {
+  position: relative;
+  isolation: isolate;
+}
+
+.lw-headings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lw-space-2);
+  width: max-content;
+  max-width: 100vw;
+  margin-inline: auto;
+  position: relative;
+  z-index: 1;
+}
+
+.lw-heading {
+  flex: 0 0 auto;
+  text-align: center;
+  max-width: 65ch;
+  margin: 0;
+  font-family: var(--lw-font-heading);
+  font-size: var(--lw-font-size-display);
+  line-height: 1.05;
+  font-weight: 700;
+}
+
+.lw-origin-slot {
+  flex: 0 0 0;
+  height: 1em;
+  position: relative;
+  width: 0;
+}
+
+.lw-text {
+  margin: 0;
+  max-width: 28ch;
+  padding-left: 0;
+  font-family: var(--lw-font-body);
+  text-align: center;
+  text-wrap: pretty;
+  font-size: var(--lw-font-size-body-lg);
+  line-height: 1.375rem;
+  font-weight: 400;
+}
+
+.lw-expansion-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100vw;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  transform-origin: center center;
+  will-change: transform;
+  z-index: 5;
+}
+
+.lw-video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* YouTube iframe: behaves like object-fit: cover (16:9 video scaled to fill the layer, centred, overflow clipped). */
+.lw-video-yt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* 1.25x oversized so YouTube's own title bar / control strip fall outside the clipped layer */
+  width: max(125vw, calc(125lvh * 16 / 9));
+  height: max(125lvh, calc(125vw * 9 / 16));
+  max-width: none;
+  border: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@media (max-width: 1024px) {
+  .lw-bg-wrapper {
+    width: 90%;
+  }
+}
+
+@media (min-width: 769px) {
+  /* "ABOUT" / "FOUNDER" are wider than the original words: keep them small enough to sit
+     fully visible beside the open video instead of being cut by the screen edge. */
+  .lw-heading {
+    font-size: min(var(--lw-font-size-display), 3.8vw);
+  }
+}
+
+@media (max-width: 768px) {
+  .lw-bg-wrapper {
+    width: 95%;
+  }
+}
+
+@media (max-width: 478px) {
+  .lw-bg-wrapper {
+    width: 97%;
+  }
+  .lw-content {
+    padding-bottom: var(--lw-space-6);
+  }
+  .lw-headings {
+    gap: var(--lw-space-1);
+  }
+}

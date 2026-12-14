@@ -113,7 +113,7 @@
   width: fit-content;
   max-width: 80vw;
   font-family: 'Bricolage Grotesque Condensed', 'Bricolage Grotesque', sans-serif !important;
-  font-size: 128px;
+  font-size: clamp(48px, 6.8vw, 128px);
   font-weight: 800 !important;
   line-height: 146px;
   display: inline-flex;

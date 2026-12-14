@@ -10,3 +10,6 @@ coverage/
 *.tsbuildinfo
 scratch/
 start-local.bat
+data/
+
+cloudflared.exe

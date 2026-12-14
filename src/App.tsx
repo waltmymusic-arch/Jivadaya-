@@ -7,12 +7,26 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { StoryTimeline } from './components/StoryTimeline';
 import { MissionSection } from './components/MissionSection';
+import { GrayReelSection } from './components/GrayReelSection';
+import { LusionReelSection } from './components/LusionReelSection';
 import { BookJourney } from './components/BookJourney';
 import { ImpactSection } from './components/ImpactSection';
-import { InteractiveShelf } from './components/InteractiveShelf';
-import { TopCategories } from './components/TopCategories';
-import { ArchivalMemories3D } from './components/ArchivalMemories3D';
+import { TrevorBooksSection } from './components/TrevorBooksSection';
+import { TrevorNoahQuoteSection } from './components/TrevorNoahQuoteSection';
 import { FeaturedBooks } from './components/FeaturedBooks';
+import { HelloAssoHero } from './components/HelloAssoHero';
+import { LetsWatchVideoSection } from './components/LetsWatchVideoSection';
+import { LetsWatchBooksTear } from './components/LetsWatchBooksTear';
+import { TrevorNoah3DBooks } from './components/TrevorNoah3DBooks';
+import { TrevorNoahEpisodesCounter } from './components/TrevorNoahEpisodesCounter';
+import { TrevorNoahPaperTear } from './components/TrevorNoahPaperTear';
+import { EmmausJourney } from './components/EmmausJourney';
+import { AboutTeaser } from './components/AboutTeaser';import { MandeloSelectedWork } from './components/MandeloSelectedWork';
+import { MandeloMethodology } from './components/MandeloMethodology';
+import { OurPlaybook } from './components/OurPlaybook';
+import { MeetOurTeam } from './components/MeetOurTeam';
+import { JoyRushBenefits } from './components/JoyRushBenefits';
+import { JoyRushReviews } from './components/JoyRushReviews';
 import { OrnateDivider } from './components/OrnateDivider';
 import { BookDetailModal } from './components/BookDetailModal';
 import { BookDetailPage } from './components/BookDetailPage';
@@ -23,11 +37,12 @@ import { EventsSection } from './components/EventsSection';
 import { CoursesSection } from './components/CoursesSection';
 import { BookingsSection } from './components/BookingsSection';
 import { ServicesSection } from './components/ServicesSection';
-import { DonateSection } from './components/DonateSection';
+import { OurServicesPage } from './components/OurServicesPage';
 import { VolunteerDonate } from './components/VolunteerDonate';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { NewsSection } from './components/NewsSection';
 import { TeamSection } from './components/TeamSection';
+import { SevaOpportunitiesSection } from './components/SevaOpportunitiesSection';
 import { FAQSection } from './components/FAQSection';
 import { ContactSection } from './components/ContactSection';
 import { CTASection } from './components/CTASection';
@@ -45,6 +60,7 @@ import { BOOKS_DATA } from './data/books';
 import { getStoredBooks } from './utils/booksManager';
 import { NEWS_DATA } from './data/news';
 import { playSingingBowlSound } from './utils/sound';
+import { loadSiteContent } from './utils/siteContent';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -71,9 +87,33 @@ export default function App() {
 
   // Cart State
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const cartHydrated = useRef(false);
+
+  // Keep the cart across page reloads (restored once on load, saved on every change)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('jivadaya_cart_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCartItems(parsed);
+      }
+    } catch {}
+    cartHydrated.current = true;
+  }, []);
+  useEffect(() => {
+    if (!cartHydrated.current) return;
+    try {
+      localStorage.setItem('jivadaya_cart_v1', JSON.stringify(cartItems));
+    } catch {}
+  }, [cartItems]);
   const [highlightedBookId, setHighlightedBookId] = useState<string | null>(null);
   const highlightTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoCloseCartTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Content managed from the admin console (falls back to the built-in data)
+  useEffect(() => {
+    loadSiteContent();
+  }, []);
 
   // Smooth scrolling: lerp-based Lenis on desktop pointers only; touch devices and
   // screens under 1025px keep native scrolling. ScrollTrigger follows the native
@@ -90,11 +130,37 @@ export default function App() {
       autoRaf: true,
     });
 
+    lenis.on('scroll', ScrollTrigger.update);
     (window as any).__lenis = lenis;
 
     return () => {
+      lenis.off('scroll', ScrollTrigger.update);
       lenis.destroy();
       delete (window as any).__lenis;
+    };
+  }, []);
+
+  // Forwarded mouse wheel scrolling from embedded iframes (Lusion Reel, Trevor Books, etc.)
+  useEffect(() => {
+    const handleIframeWheel = (e: MessageEvent) => {
+      if (!e.data || e.data.type !== 'IFRAME_WHEEL') return;
+      const deltaY = e.data.deltaY || 0;
+      const deltaX = e.data.deltaX || 0;
+      const lenis = (window as any).__lenis;
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        const currentTarget = typeof lenis.targetScroll === 'number' ? lenis.targetScroll : (lenis.scroll || window.scrollY);
+        lenis.scrollTo(currentTarget + deltaY, {
+          programmatic: false,
+          lerp: lenis.options?.lerp || 0.08,
+        });
+      } else {
+        window.scrollBy({ top: deltaY, left: deltaX, behavior: 'auto' });
+      }
+    };
+
+    window.addEventListener('message', handleIframeWheel);
+    return () => {
+      window.removeEventListener('message', handleIframeWheel);
     };
   }, []);
 
@@ -109,6 +175,24 @@ export default function App() {
         lenis.start();
       }
     }
+    // Hard lock the page behind a drawer/modal (works with or without Lenis, on touch too)
+    const html = document.documentElement;
+    const body = document.body;
+    if (isModalOpen) {
+      const sbw = window.innerWidth - html.clientWidth;
+      html.style.overflow = 'hidden';
+      body.style.overflow = 'hidden';
+      if (sbw > 0) body.style.paddingRight = `${sbw}px`;
+    } else {
+      html.style.overflow = '';
+      body.style.overflow = '';
+      body.style.paddingRight = '';
+    }
+    return () => {
+      html.style.overflow = '';
+      body.style.overflow = '';
+      body.style.paddingRight = '';
+    };
   }, [cartOpen, searchOpen, libraryOpen, adminOpen, vedicAiOpen]);
 
   const scrollToTop = () => {
@@ -124,6 +208,11 @@ export default function App() {
   useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash.replace('#', '').toLowerCase();
+      if (hash === 'support' || hash === 'donate') {
+        window.open('https://donate.jivadaya.org/', '_blank', 'noopener,noreferrer');
+        window.history.replaceState(null, '', ' ');
+        return;
+      }
       if (hash) {
         setActiveSection(hash);
       }
@@ -134,6 +223,10 @@ export default function App() {
   }, []);
 
   const handleNavigate = (sectionId: string) => {
+    if (sectionId === 'support' || sectionId === 'donate') {
+      window.open('https://donate.jivadaya.org/', '_blank', 'noopener,noreferrer');
+      return;
+    }
     setActiveSection(sectionId);
     if (typeof window !== 'undefined') {
       window.history.pushState(null, '', sectionId === 'home' ? '/' : `#${sectionId}`);
@@ -213,6 +306,12 @@ export default function App() {
 
   const handleClearCart = () => {
     setCartItems([]);
+  };
+
+  // After a successful order: remove only the books that were bought; items saved for later stay
+  const handleOrderPlaced = (bookIds: string[]) => {
+    const bought = new Set(bookIds);
+    setCartItems((prev) => prev.filter((item) => !bought.has(item.book.id)));
   };
 
   // Toggle selection for an individual item (unchecking keeps it saved in cart, excluding it from active subtotal)
@@ -303,49 +402,43 @@ export default function App() {
           setCourseCategory(category);
         }}
         onOpenDonateModal={() => {
-          handleNavigate('support');
+          window.open('https://donate.jivadaya.org/', '_blank', 'noopener,noreferrer');
         }}
       />
 
       {/* Main Page Sections Routing */}
       <main className="">
-        {/* 1. HOME PAGE */}
+        {/* 1. HOME PAGE — HelloAsso Hero Section, Trevor Noah 3D Books Showcase, Paper Tear Transition & Blank Black Section */}
         {(activeSection === 'home' || activeSection === 'hero') && (
-          <>
-            <Hero
-              onNavigate={handleNavigate}
-              onOpenBookDetail={handleOpenBookDetail}
-              onOpenDonateModal={() => handleNavigate('support')}
-            />
-            <MissionSection onNavigateToStore={() => handleNavigate('shop')} />
-            <InteractiveShelf
-              onSelectBook={handleOpenBookDetail}
-              onAddToCart={handleAddToCart}
-            />
-            <TopCategories
-              onNavigateToStore={(category) => {
-                if (category) setStoreCategory(category);
-                handleNavigate('shop');
+          <div className="w-full">
+            <HelloAssoHero />
+            <LetsWatchVideoSection />
+            <LetsWatchBooksTear />
+            <TrevorNoah3DBooks
+              onNavigateToStore={() => {
+                setActiveSection('shop');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
-            <BookJourney />
-            <ArchivalMemories3D
-              onSelectBook={handleOpenBookDetail}
-              onAddToCart={handleAddToCart}
-            />
-            <ImpactSection />
-            <CTASection
-              onOpenDonateModal={() => handleNavigate('support')}
-              onNavigateToStore={() => handleNavigate('shop')}
-              onScrollToSection={handleNavigate}
-            />
-            <NewsSection
-              onOpenArticle={handleOpenArticle}
-              onNavigateToStore={() => handleNavigate('shop')}
-            />
-            <TeamSection />
-            <TestimonialsSection />
-          </>
+            {/* "120 Episodes and counting" Section directly between 3D Books and Paper Tear */}
+            <TrevorNoahEpisodesCounter />
+            {/* Emmaus-inspired experience: "Le parcours d'un don" -> "Tout commence par un geste", directly above the paper tear */}
+            <EmmausJourney />
+            {/* Original Trevor Noah Paper-Tearing Transition directly below 120 Episodes */}
+            <TrevorNoahPaperTear />
+            {/* Mandelo Selected Work & Methodology revealed directly behind the tearing paper */}
+            <MandeloSelectedWork />
+            <MandeloMethodology />
+            {/* OUR PLAYBOOK (Love and Money reference) directly below The Mandelo Methodology */}
+            <OurPlaybook />
+            {/* Short About Us teaser, directly above "Where function meets fun"; Know More opens the existing About Us page */}
+            <AboutTeaser onKnowMore={() => handleNavigate('about-us')} />
+            {/* Meet our team: pinned horizontal card carousel directly below About Us */}
+            <MeetOurTeam />
+            {/* Joy Rush (drinkjoyrush.com) sections, directly connected to each other */}
+            <JoyRushBenefits />
+            <JoyRushReviews />
+          </div>
         )}
 
         {/* 2. SHOP / BOOKSTORE PAGE */}
@@ -376,24 +469,29 @@ export default function App() {
         )}
 
         {/* 5. BOOKINGS PAGE */}
-        {(activeSection === 'bookings' || activeSection === 'services') && (
+        {activeSection === 'bookings' && (
           <BookingsSection />
         )}
 
-        {/* 6. ORGANISATION PAGE */}
-        {(activeSection === 'organisation' || activeSection === 'mission' || activeSection === 'journey' || activeSection === 'impact' || activeSection === 'team') && (
+        {(activeSection === 'services' || activeSection === 'our-services') && (
+          <OurServicesPage onNavigate={handleNavigate} />
+        )}
+
+        {/* 6. ABOUT US / ORGANISATION PAGE (ONLY Gray Reel Section as requested) */}
+        {(activeSection === 'organisation' || activeSection === 'about' || activeSection === 'about-us') && (
+          <GrayReelSection />
+        )}
+
+        {/* 7. JOIN US PAGE (Seva Opportunities Section ABOVE Meet Our Team Section) */}
+        {(activeSection === 'join-us' || activeSection === 'team') && (
           <>
-            <MissionSection onNavigateToStore={() => handleNavigate('shop')} />
-            <StoryTimeline />
-            <ImpactSection />
-            <div id="team-section">
-              <TeamSection />
-            </div>
+            <SevaOpportunitiesSection />
+            <TeamSection />
           </>
         )}
 
         {/* 7. BLOG PAGE */}
-        {(activeSection === 'blog' || activeSection === 'news') && (
+        {(activeSection === 'blog' || activeSection === 'news' || activeSection === 'wisdom-words' || activeSection === 'wisdom') && (
           <NewsSection onOpenArticle={handleOpenArticle} />
         )}
 
@@ -406,15 +504,9 @@ export default function App() {
           />
         )}
 
-        {/* 9. SUPPORT / DONATE PAGE */}
-        {(activeSection === 'support' || activeSection === 'donate' || activeSection === 'volunteer' || activeSection === 'faq') && (
-          <>
-            <DonateSection
-              currency={currency}
-              onNavigateToStore={() => handleNavigate('shop')}
-            />
-            <FAQSection />
-          </>
+        {/* 9. FAQ / VOLUNTEER PAGE */}
+        {(activeSection === 'volunteer' || activeSection === 'faq') && (
+          <FAQSection />
         )}
 
         {/* 10. DEDICATED CONTACT US PAGE */}
@@ -443,6 +535,7 @@ export default function App() {
             onToggleSelectItem={handleToggleSelectItem}
             onToggleSelectAll={handleToggleSelectAll}
             onClearCart={handleClearCart}
+            onOrderPlaced={handleOrderPlaced}
             currency={currency}
             onChangeCurrency={setCurrency}
             onBackToShop={() => handleNavigate('shop')}
@@ -454,7 +547,9 @@ export default function App() {
       {/* Comprehensive Footer */}
       <Footer
         onNavigate={handleNavigate}
-        onOpenDonateModal={() => handleNavigate('volunteer')}
+        onOpenDonateModal={() => {
+          window.open('https://donate.jivadaya.org/', '_blank', 'noopener,noreferrer');
+        }}
         onOpenAdminPanel={() => setAdminOpen(true)}
       />
 
@@ -480,6 +575,10 @@ export default function App() {
         onChangeCurrency={setCurrency}
         onClearCart={handleClearCart}
         onNavigateToCheckout={() => handleNavigate('checkout')}
+        onBrowse={() => {
+          setCartOpen(false);
+          handleNavigate('shop');
+        }}
         highlightedBookId={highlightedBookId}
       />
 

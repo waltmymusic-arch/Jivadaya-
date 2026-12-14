@@ -1,0 +1,1115 @@
+{
+ "Home": [
+  {
+   "section": "HelloAssoHero",
+   "items": []
+  },
+  {
+   "section": "LetsWatchVideoSection",
+   "items": [
+    {
+     "url": "/lets-watch/nonla-1920.avif",
+     "file": "LetsWatchVideoSection.tsx",
+     "line": 263
+    }
+   ]
+  },
+  {
+   "section": "LetsWatchBooksTear",
+   "items": []
+  },
+  {
+   "section": "TrevorNoah3DBooks",
+   "items": []
+  },
+  {
+   "section": "TrevorNoahEpisodesCounter",
+   "items": [
+    {
+     "url": "/jivadaya-official/iskcon-nvcc-temple.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 24
+    },
+    {
+     "url": "/jivadaya-official/festival-rathyatra-crowd.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 24
+    },
+    {
+     "url": "/jivadaya-official/book-distribution-train-couple-01.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 24
+    },
+    {
+     "url": "/jivadaya-official/iskcon-mayapur-samadhi.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 38
+    },
+    {
+     "url": "/jivadaya-official/festival-rathyatra-chariot.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 38
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-05.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 38
+    },
+    {
+     "url": "/jivadaya-official/iskcon-juhu.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 52
+    },
+    {
+     "url": "/jivadaya-official/festival-rathyatra-deities.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 52
+    },
+    {
+     "url": "/jivadaya-official/seva-orphans-gita-01.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 52
+    },
+    {
+     "url": "/jivadaya-official/iskcon-chowpatty.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 66
+    },
+    {
+     "url": "/jivadaya-official/festival-kirtan-devotees.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 66
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-19.jpg",
+     "file": "TrevorNoahEpisodesCounter.tsx",
+     "line": 66
+    }
+   ]
+  },
+  {
+   "section": "EmmausJourney",
+   "items": []
+  },
+  {
+   "section": "TrevorNoahPaperTear",
+   "items": []
+  },
+  {
+   "section": "MandeloSelectedWork",
+   "items": [
+    {
+     "url": "/jivadaya-official/sankirtan-03.jpg",
+     "file": "MandeloSelectedWork.tsx",
+     "line": 23
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-07.jpg",
+     "file": "MandeloSelectedWork.tsx",
+     "line": 30
+    },
+    {
+     "url": "/jivadaya-official/book-distribution-narayanpur-02.webp",
+     "file": "MandeloSelectedWork.tsx",
+     "line": 37
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-08.jpg",
+     "file": "MandeloSelectedWork.tsx",
+     "line": 44
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-09.jpg",
+     "file": "MandeloSelectedWork.tsx",
+     "line": 51
+    }
+   ]
+  },
+  {
+   "section": "MandeloMethodology",
+   "items": [
+    {
+     "url": "/assets/images/srimad_bhagavatam_cover_1786877364274.jpg",
+     "file": "MandeloMethodology.tsx",
+     "line": 28
+    },
+    {
+     "url": "/assets/images/street_book_distribution_1785922347060.jpg",
+     "file": "MandeloMethodology.tsx",
+     "line": 39
+    },
+    {
+     "url": "/assets/images/jivadaya_emblem_1785915859439.jpg",
+     "file": "MandeloMethodology.tsx",
+     "line": 50
+    }
+   ]
+  },
+  {
+   "section": "OurPlaybook",
+   "items": []
+  },
+  {
+   "section": "AboutTeaser",
+   "items": [
+    {
+     "url": "/images/jivadaya_mercy_beings_1787140125454.jpg",
+     "file": "AboutTeaser.tsx",
+     "line": 152
+    }
+   ]
+  },
+  {
+   "section": "MeetOurTeam",
+   "items": [
+    {
+     "url": "/assets/images/team_radhanath_das_1786377042782.jpg",
+     "file": "team.ts",
+     "line": 3
+    },
+    {
+     "url": "/assets/images/team_gaurangi_dasi_1786377057839.jpg",
+     "file": "team.ts",
+     "line": 4
+    },
+    {
+     "url": "/assets/images/team_madhava_dasa_1786377071517.jpg",
+     "file": "team.ts",
+     "line": 5
+    },
+    {
+     "url": "/assets/images/team_sundari_dasi_1786377087022.jpg",
+     "file": "team.ts",
+     "line": 6
+    },
+    {
+     "url": "/assets/images/monk_street_dialogue_v2_1785922896302.jpg",
+     "file": "team.ts",
+     "line": 7
+    },
+    {
+     "url": "/assets/images/vintage_monk_city_talk_v2_1785922959641.jpg",
+     "file": "team.ts",
+     "line": 8
+    },
+    {
+     "url": "/assets/images/monk_women_stack_books_v2_1785922913187.jpg",
+     "file": "team.ts",
+     "line": 9
+    },
+    {
+     "url": "/assets/images/book_distrib_animated_1786621356463.jpg",
+     "file": "team.ts",
+     "line": 10
+    },
+    {
+     "url": "/assets/images/city_dialogue_distribution_1785922406021.jpg",
+     "file": "team.ts",
+     "line": 11
+    },
+    {
+     "url": "/assets/images/street_book_distribution_1785922347060.jpg",
+     "file": "team.ts",
+     "line": 12
+    },
+    {
+     "url": "/assets/images/train_sleeper_book_distrib_v2_1785922933040.jpg",
+     "file": "team.ts",
+     "line": 13
+    },
+    {
+     "url": "/assets/images/stack_of_books_distribution_1785922363487.jpg",
+     "file": "team.ts",
+     "line": 14
+    },
+    {
+     "url": "/assets/images/train_book_distribution_1785922381866.jpg",
+     "file": "team.ts",
+     "line": 15
+    },
+    {
+     "url": "/assets/images/book_distrib_whitebg_1786621075219.jpg",
+     "file": "team.ts",
+     "line": 16
+    },
+    {
+     "url": "/assets/images/book_distribution_devotees_1786620896391.jpg",
+     "file": "team.ts",
+     "line": 17
+    },
+    {
+     "url": "/assets/images/sacred_manuscripts_heritage_1787140176250.jpg",
+     "file": "team.ts",
+     "line": 18
+    },
+    {
+     "url": "/assets/images/pure_vedantic_literature_1787140151884.jpg",
+     "file": "team.ts",
+     "line": 19
+    },
+    {
+     "url": "/assets/images/selfless_service_seva_1787140202082.jpg",
+     "file": "team.ts",
+     "line": 20
+    }
+   ]
+  },
+  {
+   "section": "JoyRushBenefits",
+   "items": [
+    {
+     "url": "/jivadaya-official/books-gita-english-cover.avif",
+     "file": "JoyRushBenefits.tsx",
+     "line": 120
+    },
+    {
+     "url": "/jivadaya-official/books-bhagavatam-english-cover.avif",
+     "file": "JoyRushBenefits.tsx",
+     "line": 121
+    },
+    {
+     "url": "/jivadaya-official/books-caitanya-caritamrta-cover.avif",
+     "file": "JoyRushBenefits.tsx",
+     "line": 122
+    },
+    {
+     "url": "/jivadaya-official/books-krishna-book-cover.avif",
+     "file": "JoyRushBenefits.tsx",
+     "line": 123
+    }
+   ]
+  },
+  {
+   "section": "JoyRushReviews",
+   "items": []
+  }
+ ],
+ "Shop": [
+  {
+   "section": "FeaturedBooks",
+   "items": [
+    {
+     "url": "/assets/images/gita_cover_fullbleed_1786379657871.jpg",
+     "file": "books.ts",
+     "line": 2
+    },
+    {
+     "url": "/assets/images/bbt_gita_cover_1786379341665.jpg",
+     "file": "books.ts",
+     "line": 3
+    },
+    {
+     "url": "/assets/images/gita_cover_artwork_1786378955327.jpg",
+     "file": "books.ts",
+     "line": 4
+    },
+    {
+     "url": "/assets/images/srimad_bhagavatam_cover_1786877364274.jpg",
+     "file": "books.ts",
+     "line": 5
+    },
+    {
+     "url": "/assets/images/science_self_realization_cover_1786877383118.jpg",
+     "file": "books.ts",
+     "line": 6
+    },
+    {
+     "url": "/assets/images/jivadaya_compassion_cover_1786877401628.jpg",
+     "file": "books.ts",
+     "line": 7
+    },
+    {
+     "url": "/assets/images/jivadaya_compassion_1785915877374.jpg",
+     "file": "books.ts",
+     "line": 8
+    },
+    {
+     "url": "/assets/images/mantra_meditation_cover_1786877493494.jpg",
+     "file": "books.ts",
+     "line": 9
+    },
+    {
+     "url": "/assets/images/children_wisdom_tales_cover_1786877566887.jpg",
+     "file": "books.ts",
+     "line": 10
+    },
+    {
+     "url": "/assets/images/upanishads_light_cover_1786877530328.jpg",
+     "file": "books.ts",
+     "line": 11
+    },
+    {
+     "url": "/assets/images/nectar_devotion_cover_1786877457921.jpg",
+     "file": "books.ts",
+     "line": 12
+    },
+    {
+     "url": "/assets/images/sri_isopanisad_cover_1786877511725.jpg",
+     "file": "books.ts",
+     "line": 13
+    },
+    {
+     "url": "/assets/images/krishna_book_cover_1786877418328.jpg",
+     "file": "books.ts",
+     "line": 14
+    },
+    {
+     "url": "/assets/images/queen_kunti_cover_1786877624930.jpg",
+     "file": "books.ts",
+     "line": 15
+    },
+    {
+     "url": "/assets/images/kapila_cover_1786877672631.jpg",
+     "file": "books.ts",
+     "line": 16
+    },
+    {
+     "url": "/assets/images/life_comes_cover_1786877688962.jpg",
+     "file": "books.ts",
+     "line": 17
+    },
+    {
+     "url": "/assets/images/planets_cover_1786877705567.jpg",
+     "file": "books.ts",
+     "line": 18
+    },
+    {
+     "url": "/assets/images/higher_taste_cookbook_cover_1786877547633.jpg",
+     "file": "books.ts",
+     "line": 19
+    },
+    {
+     "url": "/assets/images/dhruva_cover_1786877724208.jpg",
+     "file": "books.ts",
+     "line": 20
+    },
+    {
+     "url": "/assets/images/chaitanya_charitamrita_cover_1786877476641.jpg",
+     "file": "books.ts",
+     "line": 21
+    },
+    {
+     "url": "/assets/images/narada_cover_1786877739412.jpg",
+     "file": "books.ts",
+     "line": 22
+    },
+    {
+     "url": "/assets/images/beyond_death_1786877757805.jpg",
+     "file": "books.ts",
+     "line": 23
+    },
+    {
+     "url": "/assets/images/raja_vidya_1786877775200.jpg",
+     "file": "books.ts",
+     "line": 24
+    },
+    {
+     "url": "/assets/images/eco_dharma_1786877786782.jpg",
+     "file": "books.ts",
+     "line": 25
+    },
+    {
+     "url": "/assets/images/ramayana_book_cover_1786877439811.jpg",
+     "file": "books.ts",
+     "line": 26
+    },
+    {
+     "url": "/assets/images/upadesamrita_1786877801891.jpg",
+     "file": "books.ts",
+     "line": 27
+    },
+    {
+     "url": "/assets/images/brahma_samhita_cover_1786877588766.jpg",
+     "file": "books.ts",
+     "line": 28
+    },
+    {
+     "url": "/assets/images/perfection_yoga_cover_1786877606108.jpg",
+     "file": "books.ts",
+     "line": 29
+    },
+    {
+     "url": "/assets/images/mukunda_mala_1786877815036.jpg",
+     "file": "books.ts",
+     "line": 30
+    },
+    {
+     "url": "/assets/images/jaiva_dharma_1786877826797.jpg",
+     "file": "books.ts",
+     "line": 31
+    },
+    {
+     "url": "/assets/images/open_manuscript_sanskrit_1786878321901.jpg",
+     "file": "books.ts",
+     "line": 34
+    },
+    {
+     "url": "/assets/images/hardcover_gilded_spine_1786878339901.jpg",
+     "file": "books.ts",
+     "line": 35
+    },
+    {
+     "url": "/assets/images/interior_art_plate_1786878359383.jpg",
+     "file": "books.ts",
+     "line": 36
+    },
+    {
+     "url": "/assets/images/prabhupada_reading_bhagavatam_1786376085234.jpg",
+     "file": "books.ts",
+     "line": 37
+    },
+    {
+     "url": "/assets/images/prabhupada_reading_desk_v2_1785922880748.jpg",
+     "file": "books.ts",
+     "line": 38
+    },
+    {
+     "url": "/assets/images/sacred_manuscripts_bg_1785921936542.jpg",
+     "file": "books.ts",
+     "line": 39
+    }
+   ]
+  }
+ ],
+ "Courses": [
+  {
+   "section": "CoursesSection",
+   "items": [
+    {
+     "url": "/images/sacred_manuscripts_heritage_1787140176250.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 192
+    },
+    {
+     "url": "/images/vedic_temple_bg_1785921916545.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 205
+    },
+    {
+     "url": "/images/prabhupada_reading_bhagavatam_1786376085234.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 218
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=800",
+     "file": "NohoHeroSection.tsx",
+     "line": 231
+    },
+    {
+     "url": "/images/pure_vedantic_literature_1787140151884.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 244
+    },
+    {
+     "url": "/images/jivadaya_compassion_1785915877374.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 257
+    },
+    {
+     "url": "/images/selfless_service_seva_1787140202082.jpg",
+     "file": "NohoHeroSection.tsx",
+     "line": 270
+    },
+    {
+     "url": "/images/gita_cover_artwork_1786378955327.jpg",
+     "file": "NohoQuoteSection.tsx",
+     "line": 158
+    },
+    {
+     "url": "/images/sacred_manuscripts_heritage_1787140176250.jpg",
+     "file": "NohoQuoteSection.tsx",
+     "line": 179
+    },
+    {
+     "url": "/images/vedic_temple_bg_1785921916545.jpg",
+     "file": "NohoQuoteSection.tsx",
+     "line": 200
+    },
+    {
+     "url": "/images/jivadaya_compassion_1785915877374.jpg",
+     "file": "NohoQuoteSection.tsx",
+     "line": 221
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 28
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 48
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 68
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 87
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 106
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=800",
+     "file": "courses.ts",
+     "line": 125
+    }
+   ]
+  }
+ ],
+ "Events": [
+  {
+   "section": "EventsSection",
+   "items": [
+    {
+     "url": "/jivadaya-official/sankirtan-03.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 25
+    },
+    {
+     "url": "/jivadaya-official/nvcc-temple-02-structure.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 34
+    },
+    {
+     "url": "/jivadaya-official/campaign-sankirtan-devotees.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 43
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-10-wide.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 52
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-ratha-yatra-muslim-gentleman.webp",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 61
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-01.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 302
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-07.jpg",
+     "file": "ValentinProjectsSection.tsx",
+     "line": 322
+    }
+   ]
+  }
+ ],
+ "Bookings": [
+  {
+   "section": "BookingsSection",
+   "items": [
+    {
+     "url": "/jivadaya-official/books-bhagavatam-44vol-pocket-english.jpg",
+     "file": "bookings.ts",
+     "line": 21
+    },
+    {
+     "url": "/jivadaya-official/books-bhagavatam-english-cover.avif",
+     "file": "bookings.ts",
+     "line": 22
+    },
+    {
+     "url": "/jivadaya-official/books-bhagavatam-18vol-english.jpg",
+     "file": "bookings.ts",
+     "line": 23
+    },
+    {
+     "url": "/jivadaya-official/books-bhagavatam-18vol-english.jpg",
+     "file": "bookings.ts",
+     "line": 28
+    },
+    {
+     "url": "/jivadaya-official/nvcc-temple-02-structure.jpg",
+     "file": "bookings.ts",
+     "line": 39
+    },
+    {
+     "url": "/jivadaya-official/books-gita-english.jpg",
+     "file": "bookings.ts",
+     "line": 40
+    },
+    {
+     "url": "/jivadaya-official/nvcc-temple-01.png",
+     "file": "bookings.ts",
+     "line": 41
+    },
+    {
+     "url": "/jivadaya-official/nvcc-temple-02-structure.jpg",
+     "file": "bookings.ts",
+     "line": 46
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-odi-tsf-manjari-wagholi.webp",
+     "file": "bookings.ts",
+     "line": 57
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-01.jpg",
+     "file": "bookings.ts",
+     "line": 58
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-19.jpg",
+     "file": "bookings.ts",
+     "line": 59
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-odi-tsf-manjari-wagholi.webp",
+     "file": "bookings.ts",
+     "line": 64
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-10-wide.jpg",
+     "file": "bookings.ts",
+     "line": 75
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-odi-tsf-bliss-jul2025.webp",
+     "file": "bookings.ts",
+     "line": 76
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-rvc-pirangut.webp",
+     "file": "bookings.ts",
+     "line": 77
+    },
+    {
+     "url": "/jivadaya-official/sankirtan-10-wide.jpg",
+     "file": "bookings.ts",
+     "line": 82
+    }
+   ]
+  }
+ ],
+ "Our Services": [
+  {
+   "section": "OurServicesPage",
+   "items": [
+    {
+     "url": "/jivadaya-official/hero-mobile-nvcc.jpeg",
+     "file": "OurServicesPage.tsx",
+     "line": 114
+    },
+    {
+     "url": "/jivadaya-official/festival-rathyatra-crowd.jpg",
+     "file": "OurServicesPage.tsx",
+     "line": 115
+    },
+    {
+     "url": "/jivadaya-official/service-bhagavatam-sthapanam.jpg",
+     "file": "OurServicesPage.tsx",
+     "line": 116
+    },
+    {
+     "url": "/jivadaya-official/book-distribution-nasrapur-01.jpeg",
+     "file": "offerings.ts",
+     "line": 23
+    },
+    {
+     "url": "/jivadaya-official/service-bhagavatam-sthapanam.jpg",
+     "file": "offerings.ts",
+     "line": 34
+    },
+    {
+     "url": "/jivadaya-official/nvcc-temple-01.png",
+     "file": "offerings.ts",
+     "line": 45
+    },
+    {
+     "url": "/jivadaya-official/campaign-sankirtan-devotees.jpg",
+     "file": "offerings.ts",
+     "line": 56
+    },
+    {
+     "url": "/jivadaya-official/festival-rathyatra-crowd.jpg",
+     "file": "offerings.ts",
+     "line": 67
+    },
+    {
+     "url": "/jivadaya-official/campaign-value-education.png",
+     "file": "offerings.ts",
+     "line": 78
+    },
+    {
+     "url": "/jivadaya-official/seva-village-child-prasadam.png",
+     "file": "offerings.ts",
+     "line": 89
+    }
+   ]
+  }
+ ],
+ "Organisation / About": [
+  {
+   "section": "GrayReelSection",
+   "items": []
+  }
+ ],
+ "Join Us": [
+  {
+   "section": "SevaOpportunitiesSection",
+   "items": [
+    {
+     "url": "/donate-images/bdnvcc.jpeg",
+     "file": "SevaOpportunitiesSection.tsx",
+     "line": 340
+    }
+   ]
+  },
+  {
+   "section": "TeamSection",
+   "items": [
+    {
+     "url": "/assets/images/team_radhanath_das_1786377042782.jpg",
+     "file": "team.ts",
+     "line": 3
+    },
+    {
+     "url": "/assets/images/team_gaurangi_dasi_1786377057839.jpg",
+     "file": "team.ts",
+     "line": 4
+    },
+    {
+     "url": "/assets/images/team_madhava_dasa_1786377071517.jpg",
+     "file": "team.ts",
+     "line": 5
+    },
+    {
+     "url": "/assets/images/team_sundari_dasi_1786377087022.jpg",
+     "file": "team.ts",
+     "line": 6
+    },
+    {
+     "url": "/assets/images/monk_street_dialogue_v2_1785922896302.jpg",
+     "file": "team.ts",
+     "line": 7
+    },
+    {
+     "url": "/assets/images/vintage_monk_city_talk_v2_1785922959641.jpg",
+     "file": "team.ts",
+     "line": 8
+    },
+    {
+     "url": "/assets/images/monk_women_stack_books_v2_1785922913187.jpg",
+     "file": "team.ts",
+     "line": 9
+    },
+    {
+     "url": "/assets/images/book_distrib_animated_1786621356463.jpg",
+     "file": "team.ts",
+     "line": 10
+    },
+    {
+     "url": "/assets/images/city_dialogue_distribution_1785922406021.jpg",
+     "file": "team.ts",
+     "line": 11
+    },
+    {
+     "url": "/assets/images/street_book_distribution_1785922347060.jpg",
+     "file": "team.ts",
+     "line": 12
+    },
+    {
+     "url": "/assets/images/train_sleeper_book_distrib_v2_1785922933040.jpg",
+     "file": "team.ts",
+     "line": 13
+    },
+    {
+     "url": "/assets/images/stack_of_books_distribution_1785922363487.jpg",
+     "file": "team.ts",
+     "line": 14
+    },
+    {
+     "url": "/assets/images/train_book_distribution_1785922381866.jpg",
+     "file": "team.ts",
+     "line": 15
+    },
+    {
+     "url": "/assets/images/book_distrib_whitebg_1786621075219.jpg",
+     "file": "team.ts",
+     "line": 16
+    },
+    {
+     "url": "/assets/images/book_distribution_devotees_1786620896391.jpg",
+     "file": "team.ts",
+     "line": 17
+    },
+    {
+     "url": "/assets/images/sacred_manuscripts_heritage_1787140176250.jpg",
+     "file": "team.ts",
+     "line": 18
+    },
+    {
+     "url": "/assets/images/pure_vedantic_literature_1787140151884.jpg",
+     "file": "team.ts",
+     "line": 19
+    },
+    {
+     "url": "/assets/images/selfless_service_seva_1787140202082.jpg",
+     "file": "team.ts",
+     "line": 20
+    }
+   ]
+  }
+ ],
+ "Blog": [
+  {
+   "section": "NewsSection",
+   "items": [
+    {
+     "url": "/jivadaya-tiles/front/1.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 18
+    },
+    {
+     "url": "/jivadaya-tiles/front/2.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 19
+    },
+    {
+     "url": "/jivadaya-tiles/front/3.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 20
+    },
+    {
+     "url": "/jivadaya-tiles/front/1_4.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 21
+    },
+    {
+     "url": "/jivadaya-tiles/front/4.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 25
+    },
+    {
+     "url": "/jivadaya-tiles/front/5.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 26
+    },
+    {
+     "url": "/jivadaya-tiles/front/6.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 27
+    },
+    {
+     "url": "/jivadaya-tiles/front/7.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 31
+    },
+    {
+     "url": "/jivadaya-tiles/front/8.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 32
+    },
+    {
+     "url": "/jivadaya-tiles/front/9.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 33
+    },
+    {
+     "url": "/jivadaya-tiles/front/10.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 37
+    },
+    {
+     "url": "/jivadaya-tiles/front/11.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 38
+    },
+    {
+     "url": "/jivadaya-tiles/front/12.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 39
+    },
+    {
+     "url": "/jivadaya-tiles/front/13.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 43
+    },
+    {
+     "url": "/jivadaya-tiles/front/14.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 44
+    },
+    {
+     "url": "/jivadaya-tiles/front/15.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 45
+    },
+    {
+     "url": "/jivadaya-tiles/front/16.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 49
+    },
+    {
+     "url": "/jivadaya-tiles/front/17.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 50
+    },
+    {
+     "url": "/jivadaya-tiles/front/18.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 51
+    },
+    {
+     "url": "/jivadaya-tiles/front/19.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 55
+    },
+    {
+     "url": "/jivadaya-tiles/front/20.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 56
+    },
+    {
+     "url": "/jivadaya-tiles/front/21.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 57
+    },
+    {
+     "url": "/jivadaya-tiles/front/22.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 61
+    },
+    {
+     "url": "/jivadaya-tiles/front/23.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 62
+    },
+    {
+     "url": "/jivadaya-tiles/front/24.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 63
+    },
+    {
+     "url": "/jivadaya-tiles/back/1.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 69
+    },
+    {
+     "url": "/jivadaya-tiles/back/2.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 69
+    },
+    {
+     "url": "/jivadaya-tiles/back/3.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 70
+    },
+    {
+     "url": "/jivadaya-tiles/back/4.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 70
+    },
+    {
+     "url": "/jivadaya-tiles/back/5.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 71
+    },
+    {
+     "url": "/jivadaya-tiles/back/6.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 71
+    },
+    {
+     "url": "/jivadaya-tiles/back/7.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 72
+    },
+    {
+     "url": "/jivadaya-tiles/back/8.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 72
+    },
+    {
+     "url": "/jivadaya-tiles/back/9.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 73
+    },
+    {
+     "url": "/jivadaya-tiles/back/10.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 73
+    },
+    {
+     "url": "/jivadaya-tiles/back/11.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 74
+    },
+    {
+     "url": "/jivadaya-tiles/back/12.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 74
+    },
+    {
+     "url": "/jivadaya-tiles/back/13.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 75
+    },
+    {
+     "url": "/jivadaya-tiles/back/14.jpg",
+     "file": "BridgeDemosSection.tsx",
+     "line": 75
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-icu-to-gita.webp",
+     "file": "news.ts",
+     "line": 18
+    },
+    {
+     "url": "/jivadaya-official/blog-cover-grihastha-couple.webp",
+     "file": "news.ts",
+     "line": 36
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=80",
+     "file": "news.ts",
+     "line": 53
+    },
+    {
+     "url": "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=1200&q=80",
+     "file": "news.ts",
+     "line": 69
+    }
+   ]
+  }
+ ],
+ "FAQ": [
+  {
+   "section": "FAQSection",
+   "items": []
+  }
+ ],
+ "Contact": [
+  {
+   "section": "ContactSection",
+   "items": []
+  }
+ ],
+ "Header & Footer (all pages)": [
+  {
+   "section": "Navbar",
+   "items": [
+    {
+     "url": "/images/jivadaya-iskcon-logo.png",
+     "file": "Navbar.tsx",
+     "line": 255
+    }
+   ]
+  },
+  {
+   "section": "Footer",
+   "items": []
+  }
+ ]
+}

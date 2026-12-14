@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import './valentin-fonts.css';
-import { ValentinLogoSvg } from './ValentinLogoSvg';
 
 export interface ValentinProject {
   id: number;
@@ -17,104 +16,49 @@ export interface ValentinProject {
 
 const VALENTIN_PROJECTS: ValentinProject[] = [
   {
-    id: 3,
-    year: 2024,
-    client: 'Hugo PINNA',
-    title: 'Hugo PINNA',
-    tags: ['Site internet', 'Animation', 'React', 'GSAP', 'Lottie'],
+    id: 1,
+    year: 2026,
+    client: 'Annual Seva',
+    title: 'Books Marathon',
+    tags: ['Vedic Wisdom', 'Sankirtan', 'Distribution', 'Community', 'Seva'],
     color: '#E70000',
-    imageUrl: '/img/hugopinna/description.webp',
-    videoUrl: '/img/hugopinna/hugopinna-hero.mp4',
+    imageUrl: '/jivadaya-official/sankirtan-03.jpg',
+  },
+  {
+    id: 2,
+    year: 2026,
+    client: 'Festival of Joy',
+    title: 'Sri Krishna Janmashtami',
+    tags: ['Divine Appearance', 'Abhishek', 'Midnight Aarti', 'Kirtan', 'Maha Prasadam'],
+    color: '#FA60BE',
+    imageUrl: '/jivadaya-official/nvcc-temple-02-structure.jpg',
+  },
+  {
+    id: 3,
+    year: 2026,
+    client: 'Sacred Celebration',
+    title: 'Govardhana Puja',
+    tags: ['Annakuta Festival', 'Gau Puja', 'Parikrama', 'Devotion', 'Prasadam'],
+    color: '#28F5AA',
+    imageUrl: '/jivadaya-official/campaign-sankirtan-devotees.jpg',
   },
   {
     id: 4,
-    year: 2022,
-    client: 'Altimax',
-    title: 'Voeux 2023',
-    tags: ['Site internet', 'Animation', 'Interaction', 'GSAP', 'MatterJS', 'Lottie'],
-    color: '#FA60BE',
-    imageUrl: '/img/voeux2023/preview.webp',
-    videoUrl: '/img/voeux2023/voeux2023-hero.mp4',
+    year: 2026,
+    client: 'Holy Name Gathering',
+    title: 'Prem Sankirtan Mahotsav',
+    tags: ['Akhanda Harinam', 'Ecstatic Chanting', 'Mrdanga & Karatal', 'Association'],
+    color: '#e31836',
+    imageUrl: '/jivadaya-official/sankirtan-10-wide.jpg',
   },
   {
     id: 5,
-    year: 2023,
-    client: 'Altimax',
-    title: 'Voeux 2024',
-    tags: ['Site internet', 'Interaction', 'React', 'Three.js', 'Lottie'],
-    color: '#28F5AA',
-    imageUrl: '/img/voeux2024/preview.webp',
-    videoUrl: '/img/voeux2024/voeux2024-hero.mp4',
-  },
-  {
-    id: 6,
-    year: 2023,
-    client: 'Altimax',
-    title: 'Major CS2',
-    tags: ['Site internet', 'Animation', 'Interaction', 'Three.js', 'WebGL', 'Lottie'],
-    color: '#e31836',
-    imageUrl: '/img/major-cs2/preview.webp',
-    videoUrl: '/img/major-cs2/major-cs2-all-interactions-cursor.mp4',
-  },
-  {
-    id: 7,
-    year: 2024,
-    client: 'Projet personnel',
-    title: 'ITS',
-    tags: ['Site internet', 'Intégration front-end', 'GSAP', 'Barba.js', 'SCSS', 'Vite', 'Responsive'],
+    year: 2026,
+    client: 'Grand Festival of Chariots',
+    title: 'Ratha Yatra',
+    tags: ['Jagannatha Chariot', 'Procession', 'Street Kirtan', 'Festival of Love'],
     color: '#2B3240',
-    imageUrl: '/img/its/preview.webp',
-    videoUrl: '/img/its/its-hero.mp4',
-  },
-  {
-    id: 8,
-    year: 2025,
-    client: 'Gobelins',
-    title: 'Célia',
-    tags: ['Site internet', 'WebGL', 'Three.js', 'React Three Fiber', 'GSAP', 'Howler', 'Narration interactive'],
-    color: '#55D976',
-    imageUrl: '/img/celia/preview.webp',
-    videoUrl: '/img/celia/celia-hero.mp4',
-  },
-  {
-    id: 12,
-    year: 2026,
-    client: 'Projet personnel',
-    title: 'Cozy place',
-    tags: ['WebGL', 'Three.js', 'React Three Fiber', 'Blender', 'Web Audio'],
-    color: '#7E8B4F',
-    imageUrl: '/img/cozy-place/preview.webp',
-    videoUrl: '/img/cozy-place/cozy-place-hero.mp4',
-  },
-  {
-    id: 13,
-    year: 2026,
-    client: 'Gobelins',
-    title: 'Felt',
-    tags: ['Application web', 'IA', 'LLM', 'Python', 'React', 'Plateforme'],
-    color: '#2727FA',
-    imageUrl: '/img/felt/preview.webp',
-    videoUrl: '/img/felt/felt-hero.mp4',
-  },
-  {
-    id: 9,
-    year: 2026,
-    client: "L'École by CCI",
-    title: 'Etudiants Gobelins',
-    tags: ['Site internet', 'WebGL', 'Three.js', 'React', 'Plateforme'],
-    color: '#373CF4',
-    imageUrl: '/img/student-by-cci/preview.webp',
-    videoUrl: '/img/student-by-cci/student-by-cci-hero.mp4',
-  },
-  {
-    id: 10,
-    year: 2025,
-    client: 'Projet personnel',
-    title: 'Little and Co',
-    tags: ['Site internet', 'E-commerce', 'Éditorial', 'Symfony', 'Responsive'],
-    color: '#E70000',
-    imageUrl: '/img/little-and-co/preview.webp',
-    videoUrl: '/img/little-and-co/little-and-co-preview.mp4',
+    imageUrl: '/jivadaya-official/blog-cover-ratha-yatra-muslim-gentleman.webp',
   },
 ];
 
@@ -200,41 +144,23 @@ export const ValentinProjectsSection: React.FC = () => {
           ========================================================================= */}
       <section
         id="valentin-card-0"
-        className="sticky top-0 w-full h-[100vh] min-h-[640px] bg-[#f3f3f3] text-black flex flex-col justify-between overflow-hidden"
+        className="sticky top-0 w-full h-[100vh] min-h-[640px] bg-[#f3f3f3] text-black flex flex-col justify-between overflow-hidden pt-20 sm:pt-24"
         style={{ zIndex: 1 }}
       >
-        {/* Top Header Bar */}
-        <header className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-20">
-          <div className="valentin-meta-text text-xs sm:text-sm font-semibold tracking-wider uppercase text-black">
-            DÉVELOPPEUR CRÉATIF
-          </div>
-          <div>
-            <ValentinLogoSvg className="w-20 sm:w-28 h-auto" />
-          </div>
-          <div className="valentin-meta-text text-xs sm:text-sm font-extrabold tracking-widest uppercase leading-none text-right text-black">
-            <div>ME</div>
-            <div>NU</div>
-          </div>
-        </header>
-
-        {/* Center Title "> PROJETS <" matching Image 1 exact typography */}
+        {/* Center Title "> EVENTS <" */}
         <div className="relative z-10 flex-1 flex items-center justify-center px-4">
           <h1 className="Projects-landing--title select-none">
-            PROJETS
+            EVENTS
           </h1>
         </div>
 
         {/* Bottom Bar with Bouncing Down Arrow */}
-        <footer className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-20 relative">
-          <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase text-black">
-            VALENTIN GASSEND, 2026
-          </div>
-
+        <footer className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-center z-20 relative">
           <button
             onClick={handleScrollToFirstProject}
-            className="absolute left-1/2 -translate-x-1/2 p-3 text-black hover:opacity-75 transition-opacity cursor-pointer"
+            className="p-3 text-black hover:opacity-75 transition-opacity cursor-pointer"
             style={{ animation: 'valentin-scroll-bounce 1.8s ease-in-out infinite' }}
-            aria-label="Faire défiler jusqu'aux projets"
+            aria-label="Scroll down to the events"
           >
             <svg width="24" height="14" viewBox="0 0 24 14" fill="none">
               <path
@@ -246,10 +172,6 @@ export const ValentinProjectsSection: React.FC = () => {
               />
             </svg>
           </button>
-
-          <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase text-black">
-            BASÉ À CHAMBÉRY
-          </div>
         </footer>
 
         {/* Subtle Bottom Gradient */}
@@ -266,26 +188,12 @@ export const ValentinProjectsSection: React.FC = () => {
           <article
             key={project.id}
             id={`valentin-card-${idx + 1}`}
-            className="ProjectSingle sticky top-0 group relative w-full h-[100vh] min-h-[640px] flex flex-col justify-between overflow-hidden text-white cursor-pointer"
+            className="ProjectSingle sticky top-0 group relative w-full h-[100vh] min-h-[640px] flex flex-col justify-between overflow-hidden text-white cursor-pointer pt-20 sm:pt-24"
             style={{
               backgroundColor: project.color,
               zIndex: slideZIndex,
             }}
           >
-            {/* Top Bar for Slide */}
-            <header className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-20 text-white/85">
-              <div className="valentin-meta-text text-xs sm:text-sm font-semibold tracking-wider uppercase">
-                DÉVELOPPEUR CRÉATIF
-              </div>
-              <div>
-                <ValentinLogoSvg className="w-20 sm:w-28 h-auto" />
-              </div>
-              <div className="valentin-meta-text text-xs sm:text-sm font-extrabold tracking-widest uppercase leading-none text-right">
-                <div>ME</div>
-                <div>NU</div>
-              </div>
-            </header>
-
             {/* Background Media (Video or Image) on Hover */}
             {project.videoUrl ? (
               <video
@@ -336,11 +244,7 @@ export const ValentinProjectsSection: React.FC = () => {
             </div>
 
             {/* Bottom Bar with Slide Indicators */}
-            <footer className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-20 text-white/85">
-              <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase">
-                VALENTIN GASSEND, 2026
-              </div>
-
+            <footer className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-center z-20 text-white/85">
               {/* Progress Indicator */}
               <div className="flex items-center space-x-1.5 sm:space-x-2 bg-black/15 backdrop-blur-xs px-3 py-1.5 rounded-full">
                 {VALENTIN_PROJECTS.map((_, pIdx) => (
@@ -352,17 +256,13 @@ export const ValentinProjectsSection: React.FC = () => {
                   />
                 ))}
               </div>
-
-              <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase">
-                BASÉ À CHAMBÉRY
-              </div>
             </footer>
           </article>
         );
       })}
 
       {/* =========================================================================
-          SLIDE: "PROCHAINEMENT" (Track with Pinned Sliding Curtain Animation)
+          SLIDE: "COMING SOON" (Track with Pinned Sliding Curtain Animation)
           ========================================================================= */}
       <div
         id="valentin-coming-soon-track"
@@ -371,22 +271,8 @@ export const ValentinProjectsSection: React.FC = () => {
       >
         <section
           id="valentin-coming-soon"
-          className="Projects-comingSoon sticky top-0 w-full h-[100vh] min-h-[640px] bg-[#f6e3e3] text-[#202020] flex flex-col justify-between overflow-hidden border-t border-black/15"
+          className="Projects-comingSoon sticky top-0 w-full h-[100vh] min-h-[640px] bg-[#f6e3e3] text-[#202020] flex flex-col justify-between overflow-hidden border-t border-black/15 pt-20 sm:pt-24"
         >
-          {/* Top Header Bar spanning across top */}
-          <header className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-30 pointer-events-none">
-            <div className="valentin-meta-text text-xs sm:text-sm font-semibold tracking-wider uppercase text-black">
-              DÉVELOPPEUR CRÉATIF
-            </div>
-            <div>
-              <ValentinLogoSvg className="w-20 sm:w-28 h-auto" />
-            </div>
-            <div className="valentin-meta-text text-xs sm:text-sm font-extrabold tracking-widest uppercase leading-none text-right text-black">
-              <div>ME</div>
-              <div>NU</div>
-            </div>
-          </header>
-
           {/* Main 3 Columns Layout with Sliding Intro Curtain */}
           <div className="Projects-comingSoon--container relative flex-1 w-full flex flex-col md:flex-row z-10 overflow-hidden">
             {/* Sliding Curtain Wipe (Shrinks from 100% to 33.333% on scroll) */}
@@ -398,28 +284,28 @@ export const ValentinProjectsSection: React.FC = () => {
               }}
             />
 
-            {/* Column 1: PROCHAINEMENT (z-index 25, always visible and centered on left 33.333%) */}
+            {/* Column 1: COMING SOON (z-index 25, always visible and centered on left 33.333%) */}
             <div className="Projects-comingSoon--intro-text-wrapper w-full md:w-1/3 flex items-center justify-center p-4 sm:p-6 select-none">
               <h2 className="select-none">
-                PROCHAINEMENT
+                COMING SOON
               </h2>
             </div>
 
             {/* Coming Soon Projects List: Covered initially by curtain, revealed as user scrolls */}
             <div className="Projects-comingSoon--list w-full md:w-2/3 md:ml-[33.333%] flex flex-col md:flex-row flex-1 h-full z-0">
-              {/* Column 2: COACH WILY */}
+              {/* Column 2: GITA CONTEST */}
               <article
                 className="ProjectSingle--comingSoon group/wily relative flex-1 flex flex-col justify-between items-center p-8 border-b md:border-b-0 md:border-r border-black/20 transition-all duration-500 hover:flex-[1.4] cursor-pointer overflow-hidden"
                 style={{ '--color': '#E0A030' } as React.CSSProperties}
               >
                 <img
-                  src="/img/wily/preview.webp"
-                  alt="Coach Wily preview"
+                  src="/jivadaya-official/sankirtan-01.jpg"
+                  alt="Gita Contest"
                   className="ProjectSingle-bgImage absolute inset-0 w-full h-full object-cover filter grayscale opacity-0 transition-all duration-700 ease-out group-hover/wily:opacity-20 group-hover/wily:scale-105 pointer-events-none z-0"
                 />
                 <div className="w-full flex-1 flex flex-col items-center justify-center relative z-10 text-center">
                   <h3 className="ProjectSingle-title select-none">
-                    COACH WILY
+                    GITA CONTEST
                   </h3>
                 </div>
                 <div className="ProjectSingle-header relative z-10 select-none">
@@ -427,19 +313,19 @@ export const ValentinProjectsSection: React.FC = () => {
                 </div>
               </article>
 
-              {/* Column 3: TRAIN */}
+              {/* Column 3: BOOKS ON TRAIN */}
               <article
                 className="ProjectSingle--comingSoon group/train relative flex-1 flex flex-col justify-between items-center p-8 transition-all duration-500 hover:flex-[1.4] cursor-pointer overflow-hidden"
                 style={{ '--color': '#5B4FE0' } as React.CSSProperties}
               >
                 <img
-                  src="/img/train/preview.webp"
-                  alt="Train preview"
+                  src="/jivadaya-official/sankirtan-07.jpg"
+                  alt="Books on Train"
                   className="ProjectSingle-bgImage absolute inset-0 w-full h-full object-cover filter grayscale opacity-0 transition-all duration-700 ease-out group-hover/train:opacity-20 group-hover/train:scale-105 pointer-events-none z-0"
                 />
                 <div className="w-full flex-1 flex flex-col items-center justify-center relative z-10 text-center">
                   <h3 className="ProjectSingle-title select-none">
-                    TRAIN
+                    BOOKS ON TRAIN
                   </h3>
                 </div>
                 <div className="ProjectSingle-header relative z-10 select-none">
@@ -449,15 +335,8 @@ export const ValentinProjectsSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Bottom Bar spanning across all 3 columns */}
-          <footer className="w-full px-6 py-6 sm:px-12 sm:py-8 flex items-center justify-between z-30 pointer-events-none">
-            <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase text-black">
-              VALENTIN GASSEND, 2026
-            </div>
-            <div className="valentin-meta-text text-xs sm:text-sm font-medium tracking-wide uppercase text-black">
-              BASÉ À CHAMBÉRY
-            </div>
-          </footer>
+          {/* Bottom spacer */}
+          <div className="w-full h-8" />
         </section>
       </div>
 
@@ -471,7 +350,7 @@ export const ValentinProjectsSection: React.FC = () => {
             ? 'opacity-100 pointer-events-auto visible'
             : 'opacity-0 pointer-events-none invisible'
         }`}
-        aria-label="Navigation rapide vers les projets"
+        aria-label="Quick navigation to events"
       >
         <nav className="Overlay-center--item">
           {VALENTIN_PROJECTS.map((project, idx) => {
@@ -484,7 +363,7 @@ export const ValentinProjectsSection: React.FC = () => {
                 onClick={() => handleProjectNavClick(idx)}
                 className={`Overlay-center--item---text ${isActive ? 'is-active' : ''}`}
                 aria-current={isActive ? 'true' : undefined}
-                aria-label={`Aller au projet ${project.title}`}
+                aria-label={`Go to event ${project.title}`}
               >
                 <span>{project.title}</span>
                 {isActive && (

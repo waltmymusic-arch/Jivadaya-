@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { BOOKS_DATA } from '../data/books';
+import { useBooks } from '../utils/booksManager';
 import { Book } from '../types';
 import { BookOpen, Star, Eye, ArrowRight, Sparkles } from 'lucide-react';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
@@ -15,6 +15,7 @@ export const InteractiveShelf: React.FC<InteractiveShelfProps> = ({
   onSelectBook,
   onAddToCart,
 }) => {
+  const BOOKS_DATA = useBooks();
   const [activeBookId, setActiveBookId] = useState<string | null>(BOOKS_DATA[0].id);
   const [version, setVersion] = useState<number>(0);
 

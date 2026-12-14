@@ -1,0 +1,11 @@
+const fs = require('fs');
+const p = 'public/trevor-books/trevor-nine.vercel.app/chunk-022tjzda.js';
+let c = fs.readFileSync(p, 'utf8');
+const idx = c.indexOf('trevornoah.itsoffbrand.io');
+const start = c.lastIndexOf('this.path=', idx);
+const end = c.indexOf(',this.activeScenes', idx);
+console.log('Old segment:', c.substring(start, end));
+const repl = 'this.path=(typeof window!=="undefined"?(window.__TREVOR_BASE_PATH__||(window.location.origin+"/trevor-books/trevornoah.itsoffbrand.io")):"https://trevornoah.itsoffbrand.io")';
+c = c.substring(0, start) + repl + c.substring(end);
+fs.writeFileSync(p, c);
+console.log('Successfully patched chunk-022tjzda.js!');

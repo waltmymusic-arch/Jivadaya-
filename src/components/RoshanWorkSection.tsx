@@ -3,8 +3,10 @@
 import React, { useState, useEffect, useRef, memo } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, ChevronLeft, ChevronRight, X, Car, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, X, Car, ArrowRight } from 'lucide-react';
 import { VehiclePujaModal } from './VehiclePujaModal';
+import { BookingRequestModal } from './BookingRequestModal';
+import { useContent } from '../utils/siteContent';
 import '../styles/roshan-work.css';
 
 // Ensure GSAP plugins are registered
@@ -12,95 +14,8 @@ if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-export interface WorkProject {
-  id: number;
-  title: string;
-  image: string[];
-  tags: string;
-  role: string;
-  href: string;
-  bgMediaUrl: string;
-  description: string;
-  mediaType: string;
-  type: string;
-  isSelectedProject: boolean;
-}
-
-const SELECTED_WORKS: WorkProject[] = [
-  {
-    id: 1,
-    title: 'Modevelle',
-    image: [
-      '/roshan/images/project-images/modevelle/2.jpg',
-      '/roshan/images/project-images/modevelle/3.jpg',
-      '/roshan/images/project-images/modevelle/1.jpg',
-    ],
-    tags: 'Shopify Custom, Ecommerce',
-    role: 'Web Design & Development',
-    href: 'https://modevelle.vercel.app/',
-    bgMediaUrl: '/roshan/images/project-images/modevelle/bg-img.jpg',
-    description:
-      "An e-commerce website for women's fashion. Designed & developed by me from scratch with no templates used. It is built using Shopify as storefront API and Next.js as frontend. The website covers all features of an ecommerce website like product display, add to cart, search, filter, etc. This is a demo website and its available for sale.",
-    mediaType: 'image',
-    type: 'Shopify',
-    isSelectedProject: true,
-  },
-  {
-    id: 2,
-    title: 'Mad World',
-    image: [
-      '/roshan/images/project-images/mad-world/1.jpg',
-      '/roshan/images/project-images/mad-world/3.jpg',
-      '/roshan/images/project-images/mad-world/4.jpg',
-    ],
-    tags: 'Shopify Custom, Ecommerce',
-    role: 'Web Development',
-    href: 'https://mad-world-tshirt.myshopify.com/',
-    bgMediaUrl: '/roshan/images/project-images/mad-world/bg-img.jpg',
-    description:
-      'An e-commerce website for t-shirts. Designed & developed by me from scratch with no templates used. It is built using Shopify with custom Liquid code. The website covers all features of an ecommerce website like product display, add to cart, search, filter, etc. This is a demo website and its available for sale.',
-    mediaType: 'image',
-    type: 'Shopify',
-    isSelectedProject: true,
-  },
-  {
-    id: 3,
-    title: "Portfolio '25",
-    image: [
-      '/roshan/images/project-images/portfolio-25/1.jpg',
-      '/roshan/images/project-images/portfolio-25/3.jpg',
-      '/roshan/images/project-images/portfolio-25/4.jpg',
-    ],
-    tags: 'NextJs, Sanity CMS, GSAP',
-    role: 'Web Development',
-    href: 'https://roshan-portfolio-2025.vercel.app/',
-    bgMediaUrl: '/roshan/images/project-images/portfolio-25/bg-img.jpg',
-    description:
-      'Personal portfolio website built in 2025. Designed by Rekhchand Sahu and developed by me. It is built with Next.Js and Sanity CMS. This website contains very nice and fluid interactions which is made using GSAP and matter.Js. This is a single page website which covers all sections like about, service, contact, etc.',
-    mediaType: 'image',
-    type: 'NextJs',
-    isSelectedProject: true,
-  },
-  {
-    id: 4,
-    title: 'Jayesh portfolio',
-    image: [
-      '/roshan/images/project-images/jayesh-portfolio/1.jpg',
-      '/roshan/images/project-images/jayesh-portfolio/2.jpg',
-      '/roshan/images/project-images/jayesh-portfolio/3.jpg',
-    ],
-    tags: 'Webflow, gsap, scroll-effect',
-    role: 'Web Design & Development',
-    href: 'https://jayesh-malhotra-portfolio.webflow.io/',
-    bgMediaUrl: '/roshan/images/project-images/jayesh-portfolio/bg-img.jpg',
-    description:
-      'A portfolio website for Jayesh Malhotra, a professional photographer. Designed & developed by me. It is built using Webflow and GSAP. The website contains very nice and fluid interactions which is made using GSAP and scroll-effect. This website is a single page website which covers all sections like about, works, contact, etc.',
-    mediaType: 'image',
-    type: 'Webflow',
-    isSelectedProject: true,
-  },
-];
-
+import { SELECTED_WORKS as BUILT_IN_WORKS, type WorkProject } from '../data/bookings';
+export type { WorkProject };
 // Image Gallery inside each project card
 const ImageGallery = memo(({ images, isHovered, index }: { images: string[]; isHovered: boolean; index: number }) => {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -197,7 +112,7 @@ const WorkItem = memo(({ item, index, onClick }: { item: WorkProject; index: num
         </div>
         <div className="work-detail">
           <label className="tag text-small">{item.tags}</label>
-          <label className="role text-small">Role: {item.role}</label>
+          <label className="role text-small">Service: {item.role}</label>
         </div>
       </div>
     </div>
@@ -212,7 +127,8 @@ const WorkModal: React.FC<{
   onClose: () => void;
   onIndexChange: (index: number) => void;
   onOpenVehiclePuja?: () => void;
-}> = ({ selectedWorkIndex, workList, onClose, onIndexChange, onOpenVehiclePuja }) => {
+  onBookOther?: (service: string) => void;
+}> = ({ selectedWorkIndex, workList, onClose, onIndexChange, onOpenVehiclePuja, onBookOther }) => {
   const [active, setActive] = useState(false);
   const u = workList[selectedWorkIndex];
   const [currentImgIdx, setCurrentImgIdx] = useState(0);
@@ -247,9 +163,6 @@ const WorkModal: React.FC<{
     setTimeout(onClose, 300);
   };
 
-  const isFirst = selectedWorkIndex === 0;
-  const isLast = selectedWorkIndex === workList.length - 1;
-
   if (!u) return null;
 
   return (
@@ -282,9 +195,7 @@ const WorkModal: React.FC<{
                 }}
               />
             ))}
-          </div>
-
-          <div className="work-bg-image-wrapper">
+          </div>          <div className="work-bg-image-wrapper">
             <img
               src={u.bgMediaUrl}
               alt="project bg"
@@ -310,70 +221,40 @@ const WorkModal: React.FC<{
           >
             <X className="w-5 h-5 text-white" />
           </button>
-        </div>
-
-        {/* Right Side: Details & Link */}
+        </div>        {/* Right Side: Details & Link */}
         <div className="work-modal-content-right">
           <div className="top-content">
-            <div className="work-header">{u.title}</div>
-            <div className="work-description">{u.description}</div>
-
-            {/* Sacred Action Button to open separate Vehicle Puja Form page */}
-            <div className="my-6">
+            <div className="wm-eyebrow">{u.role}</div>
+            <div className="wm-title">{u.title}</div>
+            <div className="wm-rule" />
+            <div className="wm-desc">{u.description}</div>            <div className="wm-chips">
+              {String(u.tags || '')
+                .split(/[,/•·|]/)
+                .map((t) => t.trim())
+                .filter(Boolean)
+                .map((t) => (
+                  <span key={t} className="wm-chip">{t}</span>
+                ))}
+            </div>
+            <div className="wm-actions">
               <button
                 type="button"
+                className="wm-cta"
                 onClick={() => {
                   onClose();
-                  onOpenVehiclePuja?.();
+                  if (u.type === 'Puja') onOpenVehiclePuja?.();
+                  else onBookOther?.(u.title);
                 }}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 sm:px-8 sm:py-4 rounded-full bg-gradient-to-r from-[#C2570C] via-[#E17726] to-[#d66518] text-white font-medium text-sm sm:text-base tracking-wide shadow-xl shadow-[#E17726]/30 hover:shadow-2xl hover:shadow-[#E17726]/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 cursor-pointer"
               >
-                <Car className="w-5 h-5 text-amber-200" />
-                <span>Open Vehicle Pūjā Form</span>
-                <ArrowRight className="w-4 h-4 text-white transition-transform group-hover:translate-x-1" />
+                <span>Book now</span>
+                <ArrowUpRight className="w-4 h-4" />
               </button>
-            </div>
-
-            <div className="work-info">
-              <div className="work-tags">
-                <div className="role">{u.role}</div>
-                <div className="tech">{u.tags}</div>
-              </div>
-              <a
-                href={u.href}
-                className="project-link"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <div className="visit-site">Visit</div>
-                <div className="external-icon">
-                  <ArrowUpRight className="w-4 h-4 text-white" />
-                </div>
-              </a>
             </div>
           </div>
 
           <div className="bottom-content">
-            <div />
-            <div className="navigations">
-              <button
-                type="button"
-                className={`btn-left ${isFirst ? 'disabled' : ''}`}
-                onClick={() => !isFirst && onIndexChange(selectedWorkIndex - 1)}
-                disabled={isFirst}
-                aria-label="Previous Project"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                className={`btn-right ${isLast ? 'disabled' : ''}`}
-                onClick={() => !isLast && onIndexChange(selectedWorkIndex + 1)}
-                disabled={isLast}
-                aria-label="Next Project"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+            <div className="wm-counter">
+              {String(selectedWorkIndex + 1).padStart(2, '0')} <span>/ {String(workList.length).padStart(2, '0')}</span>
             </div>
           </div>
         </div>
@@ -387,6 +268,8 @@ export const RoshanWorkSection: React.FC = () => {
   const selectedWorkRef = useRef<HTMLDivElement>(null);
   const [modalWorkIndex, setModalWorkIndex] = useState<number | null>(null);
   const [isVehiclePujaModalOpen, setIsVehiclePujaModalOpen] = useState(false);
+  const [bookingService, setBookingService] = useState<string | null>(null);
+  const SELECTED_WORKS = useContent<WorkProject>('bookings', BUILT_IN_WORKS);
 
   // Hero Split-Text & Staggered Reveal Animation (Exact mechanics from Roshan Sahu)
   useEffect(() => {
@@ -695,9 +578,7 @@ export const RoshanWorkSection: React.FC = () => {
                 >
                   Auspicious Puja
                 </h1>
-              </div>
-
-              {/* Row 2: Ampersand (&) In Between */}
+              </div>              {/* Row 2: Ampersand (&) In Between */}
               <div className="overflow-hidden pb-2 -mb-2 px-4 flex items-center justify-center -my-1">
                 <span
                   style={{
@@ -716,9 +597,7 @@ export const RoshanWorkSection: React.FC = () => {
                 >
                   &amp;
                 </span>
-              </div>
-
-              {/* Row 3: Bhagavatam Sthapanam (Exact Same Size as Auspicious Puja) */}
+              </div>              {/* Row 3: Bhagavatam Sthapanam (Exact Same Size as Auspicious Puja) */}
               <div className="overflow-hidden pb-4 -mb-3 px-4">
                 <h1
                   style={{
@@ -737,9 +616,7 @@ export const RoshanWorkSection: React.FC = () => {
                   Bhagavatam Sthapanam
                 </h1>
               </div>
-            </div>
-
-            {/* Mobile Headline */}
+            </div>            {/* Mobile Headline */}
             <div className="lg:hidden flex flex-col items-center justify-center text-center w-full">
               {/* Row 1: Auspicious Puja */}
               <div className="overflow-hidden pb-3 -mb-2 px-3">
@@ -759,9 +636,7 @@ export const RoshanWorkSection: React.FC = () => {
                 >
                   Auspicious Puja
                 </h1>
-              </div>
-
-              {/* Row 2: Ampersand (&) In Between */}
+              </div>              {/* Row 2: Ampersand (&) In Between */}
               <div className="overflow-hidden pb-2 -mb-2 px-2 flex items-center justify-center -my-0.5">
                 <span
                   style={{
@@ -780,9 +655,7 @@ export const RoshanWorkSection: React.FC = () => {
                 >
                   &amp;
                 </span>
-              </div>
-
-              {/* Row 3: Bhagavatam Sthapanam (Exact Same Size as Auspicious Puja) */}
+              </div>              {/* Row 3: Bhagavatam Sthapanam (Exact Same Size as Auspicious Puja) */}
               <div className="overflow-hidden pb-3 -mb-2 px-3">
                 <h1
                   style={{
@@ -829,10 +702,11 @@ export const RoshanWorkSection: React.FC = () => {
               onClose={() => setModalWorkIndex(null)}
               onIndexChange={(newIdx) => setModalWorkIndex(newIdx)}
               onOpenVehiclePuja={() => setIsVehiclePujaModalOpen(true)}
+              onBookOther={(svc) => setBookingService(svc)}
             />
           )}
         </section>
-      </div>
+      </div>      <BookingRequestModal service={bookingService} onClose={() => setBookingService(null)} />
 
       {/* Separate Dedicated Vehicle Puja Form Page Modal */}
       <VehiclePujaModal

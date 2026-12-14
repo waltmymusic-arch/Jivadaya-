@@ -38,7 +38,7 @@ import {
   Minus,
   Maximize2
 } from 'lucide-react';
-import { formatCurrency } from '../utils/formatters';
+import { formatUsd } from '../utils/formatters';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 import { getAllReviewsForBook, getBookRatingStats, getReviewsForPage, BookReview } from '../utils/reviewsManager';
 import { cartAnimationManager } from '../utils/cartAnimationManager';
@@ -129,6 +129,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
   const [ratingStats, setRatingStats] = useState({ rating: book.rating, reviewsCount: book.reviewsCount });
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [isAutoSlideActive, setIsAutoSlideActive] = useState<boolean>(true);
+  const [isFullscreenImageOpen, setIsFullscreenImageOpen] = useState<boolean>(false);
 
   const galleryImages = (book.images && book.images.length > 0)
     ? book.images
@@ -142,6 +143,30 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
     'Deluxe Hardcover Spine',
     'Archival Study Edition',
   ];
+
+  // Keyboard navigation & body scroll lock for Fullscreen Image Lightbox
+  useEffect(() => {
+    if (!isFullscreenImageOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreenImageOpen(false);
+      } else if (e.key === 'ArrowLeft') {
+        setActiveImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+      } else if (e.key === 'ArrowRight') {
+        setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isFullscreenImageOpen, galleryImages.length]);
 
   // Amazon-style Product Image Hover Zoom & Side Magnifier Window State
   const imageContainerRef = React.useRef<HTMLDivElement>(null);
@@ -429,9 +454,9 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
           {/* Column 1: 3D Hardcover Book Showcase & Reader Extras */}
           <div className="lg:col-span-5 flex flex-col items-center space-y-6">
             {/* Book Cover and Aura Wrapper */}
-            <div className="relative w-64 sm:w-72">
+            <div className="relative w-full max-w-[380px] sm:max-w-[420px] aspect-square">
               {/* Outer Decorative Aura */}
-              <div className="absolute -inset-4 bg-gradient-to-tr from-amber-500/20 via-orange-400/20 to-amber-600/10 rounded-3xl blur-2xl group-hover:scale-105 transition-all duration-500 pointer-events-none" />
+              <div className="absolute -inset-3 bg-gradient-to-tr from-amber-500/15 via-orange-400/15 to-amber-600/10 rounded-3xl blur-2xl group-hover:scale-105 transition-all duration-500 pointer-events-none" />
 
               {/* Left & Right Chevrons outside the image to cycle photos cleanly */}
               {galleryImages.length > 1 && (
@@ -455,29 +480,43 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                 </>
               )}
 
-              {/* 3D Hardcover Cover Container */}
+              {/* Amazon-style Square Product Image Container (Click opens full screen lightbox) */}
               <div
                 ref={imageContainerRef}
+                onClick={() => {
+                  playPageTurnSound();
+                  setIsHoveringImage(false);
+                  setIsFullscreenImageOpen(true);
+                }}
                 onMouseEnter={() => setIsHoveringImage(true)}
                 onMouseMove={handleImageMouseMove}
                 onMouseLeave={() => {
                   setIsHoveringImage(false);
                   setLensState((prev) => ({ ...prev, x: 0, y: 0 }));
                 }}
-                className="relative w-64 sm:w-72 h-96 sm:h-[420px] rounded-r-2xl bg-gradient-to-br from-amber-950 via-stone-900 to-amber-900 shadow-2xl border-2 border-amber-400/50 flex flex-col justify-between overflow-hidden cursor-crosshair select-none transition-shadow duration-300 hover:shadow-amber-500/20 group/cover"
+                className="relative w-full h-full rounded-2xl overflow-hidden cursor-zoom-in select-none transition-shadow duration-300 shadow-xl group/cover bg-stone-100"
+                title="Click image to open full screen photo view"
               >
                 {currentImage ? (
-                  <div className="relative w-full h-full">
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-stone-900/5">
+                    {/* Soft ambient blurred backdrop that matches any uploaded image's tones so all aspect ratios blend seamlessly */}
+                    <img
+                      src={currentImage}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110 pointer-events-none select-none"
+                    />
+
+                    {/* Uncropped auto-fitted image: 100% complete, unclipped from sides, top, and bottom */}
                     <img
                       key={currentImage}
                       src={currentImage}
                       alt={book.title}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center filter brightness-105 contrast-105 pointer-events-none select-none transition-opacity duration-300"
+                      className="relative z-10 max-w-full max-h-full w-auto h-auto object-contain object-center pointer-events-none select-none transition-opacity duration-300 rounded-xl drop-shadow-sm"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-black/10 pointer-events-none" />
 
-                    {/* Amazon-style Magnifier Lens Box on the Book */}
+                    {/* Amazon-style Magnifier Lens Box on the Image */}
                     {isHoveringImage && (
                       <div
                         className="absolute pointer-events-none border-2 border-[#E17726] bg-amber-400/30 rounded-md shadow-lg backdrop-brightness-125 z-20 transition-all duration-75"
@@ -492,7 +531,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="p-8 flex flex-col justify-between h-full text-center">
+                  <div className="p-8 flex flex-col justify-between h-full text-center bg-stone-900">
                     <div>
                       <p className="text-xs font-cinzel text-amber-300 uppercase tracking-widest font-bold">
                         {book.category}
@@ -511,9 +550,6 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                     </div>
                   </div>
                 )}
-
-                {/* Left Book Spine Visual Accent */}
-                <div className="absolute top-0 bottom-0 left-0 w-4 bg-gradient-to-r from-stone-950 via-amber-950/80 to-transparent border-r border-amber-500/40 pointer-events-none z-10" />
 
                 {/* Bestseller Badge */}
                 {book.bestseller && (
@@ -535,19 +571,19 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                   <span>{ratingStats.rating}</span>
                 </div>
 
-                {/* Amazon-style Roll Over to Zoom Interactive Indicator */}
+                {/* Roll Over to Zoom & Click for Fullscreen Indicator */}
                 {currentImage && (
                   <div className={`absolute bottom-3 ${book.outOfStock ? 'right-3' : 'left-1/2 -translate-x-1/2'} z-20 pointer-events-none transition-all duration-200`}>
-                    <div className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E17726]/40 text-[#8C3A00] text-[10px] font-semibold flex items-center space-x-1.5 shadow-md whitespace-nowrap">
-                      <ZoomIn className="w-3.5 h-3.5 text-[#E17726]" />
-                      <span>{isHoveringImage ? 'Viewing side zoom' : 'Roll over image to zoom'}</span>
+                    <div className="px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#E17726]/40 text-[#8C3A00] text-[10px] font-semibold flex items-center space-x-1.5 shadow-md whitespace-nowrap">
+                      <Maximize2 className="w-3.5 h-3.5 text-[#E17726]" />
+                      <span>{isHoveringImage ? 'Click to open full screen' : 'Roll over to zoom • Click for full screen'}</span>
                     </div>
                   </div>
                 )}
               </div>
 
               {/* Amazon-style Big Magnified Zoom Flyout Panel (Positioned fully visible next to the cover) */}
-              {isHoveringImage && currentImage && (
+              {isHoveringImage && currentImage && !isFullscreenImageOpen && (
                 <div className="absolute left-[calc(100%+1.25rem)] top-0 w-[480px] h-[420px] rounded-2xl bg-stone-950 border-2 border-[#E17726] shadow-2xl z-[100] overflow-hidden hidden md:block pointer-events-none animate-in fade-in zoom-in-95 duration-150">
                   <div className="relative w-full h-full bg-stone-950 overflow-hidden">
                     <div
@@ -581,9 +617,23 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                     <Sparkles className="w-3 h-3 text-[#E17726]" />
                     <span>Product Gallery ({galleryImages.length} Views)</span>
                   </span>
-                  <span className="text-[10px] text-[#E17726] font-bold">
-                    {GALLERY_LABELS[activeImageIndex] || `View ${activeImageIndex + 1}`}
-                  </span>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPageTurnSound();
+                        setIsFullscreenImageOpen(true);
+                      }}
+                      className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 text-stone-900 text-[10px] font-bold transition-all cursor-pointer shadow-2xs"
+                      title="Open Fullscreen Gallery"
+                    >
+                      <Maximize2 className="w-3 h-3 text-[#E17726]" />
+                      <span>Full Screen</span>
+                    </button>
+                    <span className="text-[10px] text-[#E17726] font-bold">
+                      {GALLERY_LABELS[activeImageIndex] || `View ${activeImageIndex + 1}`}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-5 gap-2">
@@ -597,10 +647,10 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                           playPageTurnSound();
                           setActiveImageIndex(idx);
                         }}
-                        className={`group/thumb relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition-all cursor-pointer shadow-xs ${
+                        className={`group/thumb relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition-all cursor-pointer shadow-xs bg-stone-50 flex items-center justify-center p-0.5 ${
                           isSelected
                             ? 'border-[#E17726] ring-2 ring-[#E17726]/40 scale-105 shadow-md'
-                            : 'border-stone-200 hover:border-amber-400 opacity-75 hover:opacity-100'
+                            : 'border-stone-200 hover:border-amber-400 opacity-80 hover:opacity-100'
                         }`}
                         title={GALLERY_LABELS[idx] || `View ${idx + 1}`}
                       >
@@ -608,7 +658,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                           src={imgSrc}
                           alt={`${book.title} view ${idx + 1}`}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform duration-300"
+                          className="max-w-full max-h-full w-auto h-auto object-contain object-center group-hover/thumb:scale-105 transition-transform duration-300"
                         />
                         {isSelected && (
                           <div className="absolute inset-0 bg-[#E17726]/10 border-b-2 border-[#E17726]" />
@@ -622,25 +672,6 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                 </div>
               </div>
             )}
-
-            {/* Quick Feature Badges below image */}
-            <div className="w-full max-w-sm grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-center space-x-2.5">
-                <ShieldCheck className="w-5 h-5 text-amber-700 flex-shrink-0" />
-                <div>
-                  <div className="font-bold text-stone-900">100% Authentic</div>
-                  <div className="text-[10px] text-stone-600">Original Translation</div>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex items-center space-x-2.5">
-                <Truck className="w-5 h-5 text-amber-700 flex-shrink-0" />
-                <div>
-                  <div className="font-bold text-stone-900">Devotional Shipping</div>
-                  <div className="text-[10px] text-stone-600">Ships in 24 Hours</div>
-                </div>
-              </div>
-            </div>
 
             {/* Audio Recitation Player Button */}
             <button
@@ -850,9 +881,6 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                   <BookOpen className="w-3.5 h-3.5 text-amber-600" />
                   <span>{book.pages} Pages</span>
                 </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  • {book.language}
-                </span>
               </div>
 
               <h1 className="font-della text-3xl sm:text-4xl font-bold text-black leading-tight">
@@ -936,10 +964,10 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
 
                   <div className="flex items-baseline space-x-3 pt-1">
                     <span className="font-abril text-3xl sm:text-4xl font-normal text-[#2c1a12]">
-                      {formatCurrency(book.price * quantity, currency)}
+                      {formatUsd(book.price * quantity)}
                     </span>
                     <span className="text-sm text-[#8c7364] line-through font-semibold">
-                      {formatCurrency(book.price * 1.25 * quantity, currency)}
+                      {formatUsd(book.price * 1.25 * quantity)}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-md bg-[#ff7b00]/15 text-[#ea580c] text-xs font-bold border border-[#ff7b00]/30 shadow-2xs">
                       Save 20%
@@ -986,22 +1014,33 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
 
               {/* Action Buttons: BUY NOW & ADD TO CART with Gopalkrishna Goswami Saffron & Gold */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {/* BUY NOW BUTTON WITH UIVERSE EFFECT */}
+                {/* BUY NOW BUTTON (Clean solid button without rolling cart animation) */}
                 <button
                   type="button"
-                  data-tooltip={`Price:-${formatCurrency(book.price * quantity, currency)}`}
                   onClick={(e) => handleBuyNow(e)}
-                  className="uiverse-buy-btn w-full h-[52px] rounded-xl font-bold text-sm sm:text-base text-white tracking-wider bg-gradient-to-r from-[#8B1E1E] via-[#A82828] to-[#6E1414] border border-amber-400/40 hover:brightness-110 active:scale-[0.99] transition-all shadow-md shadow-red-950/25 cursor-pointer"
+                  className="w-full h-[52px] rounded-xl font-bold text-sm sm:text-base text-white tracking-wider bg-gradient-to-r from-[#8B1E1E] via-[#A82828] to-[#6E1414] border border-amber-400/40 hover:brightness-110 active:scale-[0.99] transition-all shadow-md shadow-red-950/25 flex items-center justify-center cursor-pointer"
                   title="Buy Now with Instant Express Checkout"
                 >
+                  <span className="font-semibold text-base">Buy Now</span>
+                </button>
+
+                {/* ADD TO CART BUTTON (WITH UIVERSE ROLLING CART ANIMATION) */}
+                <button
+                  type="button"
+                  data-tooltip={`Price:-${formatUsd(book.price * quantity)}`}
+                  onClick={(e) => handleAddToCart(e)}
+                  className="uiverse-buy-btn w-full h-[52px] rounded-xl font-bold text-sm sm:text-base text-white tracking-wider uppercase bg-gradient-to-r from-[#ea580c] to-[#d4af37] hover:brightness-105 active:scale-[0.99] transition-all shadow-md shadow-amber-500/20 cursor-pointer"
+                  title="Add Book to Sacred Cart"
+                >
                   <div className="uiverse-buy-wrapper">
-                    {/* Default State: Buy Now text as in image 1 */}
-                    <div className="uiverse-buy-text">
-                      <span className="font-semibold text-base">Buy Now</span>
+                    {/* Default State: ADD TO CART text */}
+                    <div className="uiverse-buy-text flex items-center justify-center space-x-2">
+                      <ShoppingBag className="w-4 h-4 text-white" />
+                      <span className="font-semibold text-sm sm:text-base">ADD TO CART</span>
                     </div>
 
-                    {/* Hover State: Slide up Shopping Cart Icon as in image 2 */}
-                    <div className="uiverse-buy-icon">
+                    {/* Hover State: Slide up Shopping Cart Icon */}
+                    <div className="uiverse-buy-icon flex items-center justify-center">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
@@ -1018,17 +1057,6 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                       </svg>
                     </div>
                   </div>
-                </button>
-
-                {/* ADD TO CART BUTTON */}
-                <button
-                  type="button"
-                  onClick={(e) => handleAddToCart(e)}
-                  className="w-full py-3.5 px-6 rounded-xl font-bold text-sm sm:text-base text-white tracking-wider uppercase bg-gradient-to-r from-[#ea580c] to-[#d4af37] hover:brightness-105 active:scale-[0.99] transition-all shadow-md shadow-amber-500/20 flex items-center justify-center space-x-2 cursor-pointer"
-                  title="Add Book to Sacred Cart"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>ADD TO CART</span>
                 </button>
               </div>
 
@@ -1426,7 +1454,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
                       {relBook.author}
                     </p>
                     <span className="font-bold text-stone-900 text-xs mt-2 block">
-                      {formatCurrency(relBook.price, currency)}
+                      {formatUsd(relBook.price)}
                     </span>
                   </div>
                 </div>
@@ -1721,6 +1749,132 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Fullscreen Product Image Lightbox Modal (matching Flipkart/Amazon product full screen view) */}
+      <AnimatePresence>
+        {isFullscreenImageOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[99999] bg-white flex flex-col justify-between select-none"
+            onClick={() => setIsFullscreenImageOpen(false)}
+          >
+            {/* Top Bar: Close button on the top-left, Wishlist Heart button on top-right */}
+            <div
+              className="w-full flex items-center justify-between p-4 sm:p-6 z-30"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close Button (✕) */}
+              <button
+                type="button"
+                onClick={() => setIsFullscreenImageOpen(false)}
+                className="p-2 sm:p-2.5 rounded-full hover:bg-stone-100 text-stone-700 hover:text-stone-900 transition-colors cursor-pointer"
+                title="Close full screen (Esc)"
+                aria-label="Close"
+              >
+                <X className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2]" />
+              </button>
+
+              {/* Title & Wishlist Button */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 hidden sm:inline">
+                  {GALLERY_LABELS[activeImageIndex] || `Photo ${activeImageIndex + 1}`} ({activeImageIndex + 1}/{galleryImages.length})
+                </span>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleToggleWishlist(e)}
+                  className={`p-2.5 sm:p-3 rounded-full border transition-all cursor-pointer shadow-xs ${
+                    isWishlisted
+                      ? 'bg-rose-50 border-rose-300 text-rose-500 shadow-sm'
+                      : 'bg-white hover:bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900'
+                  }`}
+                  title={isWishlisted ? 'Saved in Sacred Library' : 'Save to Sacred Library'}
+                  aria-label="Wishlist"
+                >
+                  <Heart className={`w-5 h-5 sm:w-6 sm:h-6 ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Center Area: Full Screen Image with Left / Right Navigation Buttons */}
+            <div
+              className="relative w-full flex-1 flex items-center justify-center overflow-hidden px-4 sm:px-16"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Left Arrow Navigation Button */}
+              {galleryImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handlePrevImage}
+                  className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-stone-50 border border-stone-200 shadow-lg hover:shadow-xl text-stone-800 flex items-center justify-center transition-all z-40 cursor-pointer hover:scale-105 active:scale-95"
+                  title="Previous photo (Left Arrow)"
+                  aria-label="Previous"
+                >
+                  <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
+                </button>
+              )}
+
+              {/* Centered High-Resolution Product Image */}
+              <div className="w-full h-full flex items-center justify-center p-2 sm:p-6">
+                <motion.img
+                  key={currentImage}
+                  src={currentImage}
+                  alt={book.title}
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.18 }}
+                  className="max-h-[75vh] max-w-[85vw] w-auto h-auto object-contain select-none shadow-2xl rounded-xl pointer-events-auto"
+                />
+              </div>
+
+              {/* Right Arrow Navigation Button */}
+              {galleryImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleNextImage}
+                  className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-stone-50 border border-stone-200 shadow-lg hover:shadow-xl text-stone-800 flex items-center justify-center transition-all z-40 cursor-pointer hover:scale-105 active:scale-95"
+                  title="Next photo (Right Arrow)"
+                  aria-label="Next"
+                >
+                  <ChevronRight className="w-6 h-6 stroke-[2.5]" />
+                </button>
+              )}
+            </div>
+
+            {/* Bottom Dots Indicator Strip (matching Image 2) */}
+            <div
+              className="w-full pb-6 pt-2 flex flex-col items-center gap-3 z-30"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {galleryImages.length > 1 && (
+                <div className="flex items-center gap-2">
+                  {galleryImages.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        playPageTurnSound();
+                        setActiveImageIndex(idx);
+                      }}
+                      className={`transition-all rounded-full cursor-pointer ${
+                        activeImageIndex === idx
+                          ? 'w-6 h-2 bg-[#E17726]'
+                          : 'w-2 h-2 bg-stone-300 hover:bg-stone-400'
+                      }`}
+                      aria-label={`Photo ${idx + 1}`}
+                      title={`Photo ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

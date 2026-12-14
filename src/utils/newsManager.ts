@@ -1,5 +1,6 @@
-import { NewsArticle } from '../types';
+﻿import { NewsArticle } from '../types';
 import { NEWS_DATA } from '../data/news';
+import { getRemote } from './siteContent';
 
 const NEWS_STORAGE_KEY = 'jivadaya_news_v1';
 export const NEWS_CHANGED_EVENT = 'jivadaya_news_changed';
@@ -12,6 +13,9 @@ export function getStoredNews(): NewsArticle[] {
   if (typeof window === 'undefined') {
     return NEWS_DATA;
   }
+
+  const remote = getRemote<NewsArticle>('news');
+  if (remote) return remote;
 
   try {
     const raw = localStorage.getItem(NEWS_STORAGE_KEY);

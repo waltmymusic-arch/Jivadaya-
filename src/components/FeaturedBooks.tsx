@@ -31,6 +31,7 @@ import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 import { getBookRatingStats } from '../utils/reviewsManager';
 import { cartAnimationManager } from '../utils/cartAnimationManager';
 import { getStoredBooks, BOOKS_CHANGED_EVENT } from '../utils/booksManager';
+import { useContent } from '../utils/siteContent';
 import { GiveRatingModal } from './GiveRatingModal';
 import { BookCardImageSlider } from './BookCardImageSlider';
 
@@ -308,6 +309,42 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
       : BOOKS_DATA;
   });
 
+  // Book IDs with horizontal / landscape ("slanting") cover artwork that do not fit the vertical standing carousel
+  const SLANTING_LANDSCAPE_BOOK_IDS = new Set([
+    'easy-journey-to-other-planets',
+    'narada-bhakti-sutra',
+    'peace-formula-and-raja-vidya',
+    'eco-dharma-sacred-earth',
+    'mukunda-mala-stotra',
+  ]);
+
+  // Continuous moving books marquee (Right to Left, matching gopalkrishnagoswami.com/books)
+  // Only standing (vertical portrait) books are included; all horizontal/slanting books are excluded
+  const baseMarqueeBooks = useMemo(() => {
+    return (liveCatalog || BOOKS_DATA).filter(
+      (b) => Boolean(b.coverImage) && !SLANTING_LANDSCAPE_BOOK_IDS.has(b.id)
+    );
+  }, [liveCatalog]);
+
+  const MARQUEE_QUANTITY = 40;
+  const MARQUEE_DURATION = 65; // seconds, matching gopalkrishnagoswami.com/books
+
+  const marqueeItems = useMemo(() => {
+    if (!baseMarqueeBooks.length) return [];
+    const items: (Book & { marqueeKey: string; pos: number; animDelay: string })[] = [];
+    for (let i = 0; i < MARQUEE_QUANTITY; i++) {
+      const book = baseMarqueeBooks[i % baseMarqueeBooks.length];
+      const delay = `${((MARQUEE_DURATION / MARQUEE_QUANTITY) * i - MARQUEE_DURATION).toFixed(4)}s`;
+      items.push({
+        ...book,
+        marqueeKey: `marquee-gkg-${book.id}-${i}`,
+        pos: i + 1,
+        animDelay: delay,
+      });
+    }
+    return items;
+  }, [baseMarqueeBooks]);
+
   useEffect(() => {
     if (customBooks && customBooks.length > 0) {
       setLiveCatalog(customBooks);
@@ -353,6 +390,28 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
   const [onlyBestsellers, setOnlyBestsellers] = useState<boolean>(false);
   const [onlyWithPdf, setOnlyWithPdf] = useState<boolean>(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState<boolean>(false);
+
+  // Independent sidebar wheel scroll isolation:
+  // When hovering anywhere on the sidebar, only the sidebar filters scroll internally (never scrolls window or books)
+  const sidebarAsideRef = useRef<HTMLElement>(null);
+  const sidebarScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const asideEl = sidebarAsideRef.current;
+    const scrollEl = sidebarScrollRef.current;
+    if (!asideEl || !scrollEl) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      // Scroll sidebar content internally with 1:1 wheel delta
+      scrollEl.scrollTop += e.deltaY;
+      // Prevent wheel event from bubbling to window so products page never moves while hovering on sidebar
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    asideEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => asideEl.removeEventListener('wheel', handleWheel);
+  }, []);
 
   // Pagination state (5 rows × 3 books = 15 books per page)
   const BOOKS_PER_PAGE = 15;
@@ -510,13 +569,13 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
     }
   };
 
+  // category tabs: managed in the admin (Book categories), with the built-in list as fallback
+  const remoteCategories = useContent<any>('categories', []);
   const categories = [
     'All',
-    'Ancient Classics',
-    'Philosophy',
-    'Compassion & Veganism',
-    'Meditation',
-    'Children & Youth',
+    ...(remoteCategories.length
+      ? remoteCategories.map((c: any) => String(c.name))
+      : ['Ancient Classics', 'Philosophy', 'Compassion & Veganism', 'Meditation', 'Children & Youth']),
   ];
 
   const sortOptions: { id: SortOption; label: string }[] = [
@@ -690,7 +749,7 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
       (b.isbn && b.isbn.toLowerCase().includes(searchQuery.toLowerCase()));
 
     // Price range match (exact numeric boundaries)
-    const matchesPrice = b.price >= priceRange[0] && b.price <= priceRange[1];
+    const matchesPrice = !isPriceFiltered || (b.price >= priceRange[0] && b.price <= priceRange[1]);
 
     // Language / Edition multi-select match (if any selected, book must support at least one of the selected languages)
     const matchesLanguage =
@@ -748,7 +807,7 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
     if (page < 1 || page > totalPages || page === currentPage) return;
     playPageTurnSound();
     setCurrentPage(page);
-    const targetElement = document.getElementById('shop-catalog-top') || document.getElementById('store-grid');
+    const targetElement = document.getElementById('catalog-search-bar') || document.getElementById('shop-catalog-top') || document.getElementById('store-grid');
     if (targetElement) {
       targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -804,7 +863,7 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
           )}
         </div>
 
-        <div className="space-y-0.5 max-h-56 overflow-y-auto pr-1 select-none custom-scrollbar">
+        <div className="space-y-0.5 select-none">
           {LANGUAGE_OPTIONS.map((lang) => {
             const isAllOption = lang.id === 'all';
             const isSelected = isAllOption
@@ -1551,40 +1610,117 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
         {/* 2. DEDICATED STORE / SHOP PAGE HEADER */}
         {/* ========================================================================= */}
         {!isHomePage && (
-          <div id="shop-catalog-top" className="text-center max-w-4xl mx-auto mb-6 space-y-3">
-            {/* Main Attractive Title */}
-            <motion.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55 }}
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-bold text-[#2E1F14] tracking-tight leading-tight"
-            >
-              Sacred Literature Store
-            </motion.h1>
+          <div
+            id="shop-catalog-top"
+            className="text-center min-h-[calc(100vh-6.5rem)] flex flex-col justify-center py-6 sm:py-8 space-y-4 sm:space-y-6"
+          >
+            {/* Main Attractive Title & Narrative (Comfortable reading width) */}
+            <div className="max-w-5xl mx-auto space-y-3 sm:space-y-4">
+              <motion.h1
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55 }}
+                className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif font-bold text-[#2E1F14] tracking-tight leading-tight"
+              >
+                Sacred Literature Store
+              </motion.h1>
 
-            {/* Symmetrical Ornamental Golden Divider */}
-            <div className="flex items-center justify-center space-x-3 py-0.5">
-              <span className="h-[1.5px] w-16 sm:w-28 bg-gradient-to-r from-transparent via-[#E17726]/40 to-[#E17726]"></span>
-              <span className="text-[#E17726] text-xs sm:text-sm tracking-widest font-serif">✦ ॐ ✦</span>
-              <span className="h-[1.5px] w-16 sm:w-28 bg-gradient-to-l from-transparent via-[#E17726]/40 to-[#E17726]"></span>
+              {/* Symmetrical Ornamental Golden Divider */}
+              <div className="flex items-center justify-center space-x-3 py-0.5">
+                <span className="h-[1.5px] w-16 sm:w-28 bg-gradient-to-r from-transparent via-[#E17726]/40 to-[#E17726]"></span>
+                <span className="text-[#E17726] text-xs sm:text-sm tracking-widest font-serif">✦ ॐ ✦</span>
+                <span className="h-[1.5px] w-16 sm:w-28 bg-gradient-to-l from-transparent via-[#E17726]/40 to-[#E17726]"></span>
+              </div>
+
+              {/* Compact Narrative */}
+              <motion.p
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="text-xs sm:text-sm md:text-base text-stone-600 max-w-2xl mx-auto leading-relaxed font-medium"
+              >
+                Explore authentic Vedic scriptures and timeless wisdom classics with original Sanskrit verses, English transliterations, and authorized commentaries.
+              </motion.p>
             </div>
 
-            {/* Compact Narrative */}
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-xs sm:text-sm md:text-base text-stone-600 max-w-2xl mx-auto leading-relaxed font-medium"
-            >
-              Explore authentic Vedic scriptures and timeless wisdom classics with original Sanskrit verses, English transliterations, and authorized commentaries.
-            </motion.p>
+            {/* Continuous Moving Books Reel (Expanded across content width with soft feathered vignette) */}
+            <div className="w-full mx-auto relative">
+              {/* Left Feathered Optical Vignette Curtain */}
+              <div
+                className="pointer-events-none absolute left-0 top-0 bottom-0 w-20 sm:w-32 md:w-44 lg:w-56 z-20"
+                style={{
+                  background:
+                    'linear-gradient(to right, #FFFDFB 0%, rgba(255, 253, 251, 0.95) 20%, rgba(255, 253, 251, 0.7) 45%, rgba(255, 253, 251, 0.25) 75%, transparent 100%)',
+                }}
+              />
+
+              {/* Right Feathered Optical Vignette Curtain */}
+              <div
+                className="pointer-events-none absolute right-0 top-0 bottom-0 w-20 sm:w-32 md:w-44 lg:w-56 z-20"
+                style={{
+                  background:
+                    'linear-gradient(to left, #FFFDFB 0%, rgba(255, 253, 251, 0.95) 20%, rgba(255, 253, 251, 0.7) 45%, rgba(255, 253, 251, 0.25) 75%, transparent 100%)',
+                }}
+              />
+
+              <div className="books-marquee-wrapper select-none">
+                <div
+                  className="gkg-books-slider"
+                  style={
+                    {
+                      '--width': '145px',
+                      '--height': '210px',
+                      '--quantity': MARQUEE_QUANTITY,
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="list">
+                    {marqueeItems.map((b) => (
+                      <div
+                        key={b.marqueeKey}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`View details for ${b.title}`}
+                        onClick={() => {
+                          playPageTurnSound();
+                          onOpenBookDetail(b.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            playPageTurnSound();
+                            onOpenBookDetail(b.id);
+                          }
+                        }}
+                        className="item"
+                        style={
+                          {
+                            '--position': b.pos,
+                            animationDelay: b.animDelay,
+                          } as React.CSSProperties
+                        }
+                        title={`Click to explore ${b.title}`}
+                      >
+                        <div className="book-marquee-card">
+                          <img
+                            src={b.coverImage}
+                            alt={b.title}
+                            loading="lazy"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
         {/* ========================================================================= */}
         {/* 3. SEARCH & AI WISDOM SEEK BAR (TWO SEARCH TABS) */}
         {/* ========================================================================= */}
-        <div className="mt-8 bg-white p-4 sm:p-5 rounded-3xl border border-stone-200 shadow-md space-y-3">
+        <div id="catalog-search-bar" className="mt-8 sm:mt-12 bg-white p-4 sm:p-5 rounded-3xl border border-stone-200 shadow-md space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Standard Catalog Search Bar */}
             <div className="relative w-full">
@@ -1703,18 +1839,18 @@ export const FeaturedBooks: React.FC<FeaturedBooksProps> = ({
           {/* ------------------------------------------------------------- */}
           {!isHomePage && (
             <>
-              {/* Desktop Sticky Sidebar Filter */}
+              {/* Desktop Sidebar Filter (Extended till end/down with Independent Hover Scroll) */}
               <aside
-                className={`hidden lg:block w-72 xl:w-80 flex-shrink-0 sticky transition-all duration-300 z-20 ${
-                  isHeaderVisible ? 'top-20 sm:top-24' : 'top-4 sm:top-5'
-                }`}
+                ref={sidebarAsideRef}
+                className="hidden lg:block w-72 xl:w-80 flex-shrink-0 sticky top-20 z-20 self-start h-[calc(100vh-6rem)]"
               >
-                <div
-                  className={`bg-white rounded-3xl p-6 border border-stone-200 shadow-sm overflow-y-auto overscroll-contain custom-filter-scrollbar transition-all duration-300 ${
-                    isHeaderVisible ? 'max-h-[calc(100vh-7rem)]' : 'max-h-[calc(100vh-2.5rem)]'
-                  }`}
-                >
-                  {renderSidebarFilters()}
+                <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm h-full flex flex-col">
+                  <div
+                    ref={sidebarScrollRef}
+                    className="overflow-y-auto overscroll-contain pr-1.5 custom-filter-scrollbar space-y-6 flex-1"
+                  >
+                    {renderSidebarFilters()}
+                  </div>
                 </div>
               </aside>
 

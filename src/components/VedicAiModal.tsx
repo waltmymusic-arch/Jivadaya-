@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bot, Sparkles, X, Send, BookOpen, MessageSquare, ArrowRight, RefreshCw, HelpCircle, Book, CheckCircle2 } from 'lucide-react';
 import { playSingingBowlSound, playPageTurnSound } from '../utils/sound';
-import { BOOKS_DATA } from '../data/books';
+import { useBooks } from '../utils/booksManager';
 import { Book as BookType } from '../types';
 
 interface VedicAiModalProps {
@@ -16,6 +16,7 @@ export const VedicAiModal: React.FC<VedicAiModalProps> = ({
   onClose,
   onSelectBook,
 }) => {
+  const BOOKS_DATA = useBooks();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<string | null>(null);

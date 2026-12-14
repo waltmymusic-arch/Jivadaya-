@@ -4,6 +4,7 @@ import { TEAM_MEMBERS } from '../data/team';
 import { TeamMember } from '../types';
 import { Sparkles, MapPin, Award, ChevronRight, ChevronLeft, X, HeartHandshake, CheckCircle2 } from 'lucide-react';
 import { playPageTurnSound } from '../utils/sound';
+import { useContent } from '../utils/siteContent';
 
 const MEMBERS_PER_PAGE = 6;
 
@@ -11,10 +12,11 @@ export const TeamSection: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const sectionTopRef = useRef<HTMLDivElement>(null);
+  const TEAM = useContent<TeamMember>('team', TEAM_MEMBERS);
 
-  const totalPages = Math.ceil(TEAM_MEMBERS.length / MEMBERS_PER_PAGE);
+  const totalPages = Math.ceil(TEAM.length / MEMBERS_PER_PAGE);
   const startIndex = (currentPage - 1) * MEMBERS_PER_PAGE;
-  const currentMembers = TEAM_MEMBERS.slice(startIndex, startIndex + MEMBERS_PER_PAGE);
+  const currentMembers = TEAM.slice(startIndex, startIndex + MEMBERS_PER_PAGE);
 
   const handleOpenMember = (member: TeamMember) => {
     playPageTurnSound();
@@ -54,7 +56,7 @@ export const TeamSection: React.FC = () => {
           </p>
 
           <p className="text-xs sm:text-sm text-[#786C62] font-medium">
-            Page {currentPage} of {totalPages} • Showing {startIndex + 1}–{Math.min(startIndex + MEMBERS_PER_PAGE, TEAM_MEMBERS.length)} of {TEAM_MEMBERS.length} dedicated sevaks
+            Page {currentPage} of {totalPages} • Showing {startIndex + 1}–{Math.min(startIndex + MEMBERS_PER_PAGE, TEAM.length)} of {TEAM.length} dedicated sevaks
           </p>
         </div>
 

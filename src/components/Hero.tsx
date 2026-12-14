@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Sparkles, Play, ArrowRight, X, Heart, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
-import { BOOKS_DATA } from '../data/books';
+import { useBooks } from '../utils/booksManager';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 
 const prabhupadaReadingDesk = '/assets/images/prabhupada_reading_desk_v2_1785922880748.jpg';
@@ -244,6 +244,7 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenBookDetail,
   onOpenDonateModal,
 }) => {
+  const BOOKS_DATA = useBooks();
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [isBookClosing, setIsBookClosing] = useState(false);

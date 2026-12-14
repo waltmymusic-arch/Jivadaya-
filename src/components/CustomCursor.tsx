@@ -73,9 +73,21 @@ export const CustomCursor: React.FC = () => {
     };
     window.addEventListener('resize', handleResize);
 
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
+    let isRunning = false;
 
+    const startLoop = () => {
+      if (!isRunning) {
+        isRunning = true;
+        render();
+      }
+    };
+
+    const onMoveWake = () => {
+      startLoop();
+    };
+    window.addEventListener('mousemove', onMoveWake, { passive: true });
+
+    const render = () => {
       const mx = mousePosRef.current.x;
       const my = mousePosRef.current.y;
 
@@ -86,6 +98,16 @@ export const CustomCursor: React.FC = () => {
       const dx = mx - prevPosRef.current.x;
       const dy = my - prevPosRef.current.y;
       const dist = Math.hypot(dx, dy);
+
+      // Check if settled to save CPU
+      const headDist = Math.hypot(mx - smoothHeadRef.current.x, my - smoothHeadRef.current.y);
+      if (dist < 0.1 && headDist < 0.5 && drops.length === 0) {
+        ctx.clearRect(0, 0, width, height);
+        isRunning = false;
+        return;
+      }
+
+      ctx.clearRect(0, 0, width, height);
 
       // Spawn soft transparent water droplets along cursor movement
       if (mx > 0 && my > 0 && dist > 1.2) {
@@ -176,9 +198,10 @@ export const CustomCursor: React.FC = () => {
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('mousemove', onMoveWake);
       cancelAnimationFrame(animationFrameId);
     };
-  }, [isHovered]);
+  }, []);
 
   return (
     <>

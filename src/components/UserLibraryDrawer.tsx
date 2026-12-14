@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Bookmark, BookOpen, Heart, Award, Clock, Download, ArrowRight, Trash2 } from 'lucide-react';
 import { Book } from '../types';
-import { BOOKS_DATA } from '../data/books';
+import { useBooks } from '../utils/booksManager';
 import { formatCurrency } from '../utils/formatters';
 import { playPageTurnSound, playSingingBowlSound } from '../utils/sound';
 
@@ -19,6 +19,7 @@ export const UserLibraryDrawer: React.FC<UserLibraryDrawerProps> = ({
   onOpenBookDetail,
   currency,
 }) => {
+  const BOOKS_DATA = useBooks();
   const [savedWishlist, setSavedWishlist] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'wishlist' | 'downloads' | 'certificates'>('wishlist');
 
